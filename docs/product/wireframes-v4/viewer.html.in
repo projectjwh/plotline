@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plotline — navigation study 04</title>
+<style>
+*{box-sizing:border-box}body{font:14px system-ui;color:#161719;background:#edeff2;margin:0}header{background:#1b1c20}
+nav{max-width:1420px;margin:auto;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav strong{margin-right:auto;color:white;letter-spacing:.07em}button,select{background:#34353b;border:0;padding:10px 14px;color:white;font:600 14px system-ui;border-radius:6px;cursor:pointer}button:hover{filter:brightness(1.17)}
+button:focus-visible,select:focus-visible{outline:solid 3px #d82335}button:disabled{opacity:.44;cursor:default}
+select{width:237px}button[aria-pressed=true]{color:black;background:white}
+.primary{background:#d20e1c;color:white}main{margin:0 auto;width:100%;box-shadow:0 1px 11px #0001}
+.sheet{position:relative;background:white;width:100%;container-type:inline-size}
+img{width:100%;height:auto;display:block}.hot{position:absolute;display:block;background:transparent;padding:0;border-radius:3px}
+.hot:focus-visible,.hot:hover,.hints .hot{box-shadow:inset 0 0 0 2px #e50914,0 0 0 1px white;background:#e5091410}
+.custom{position:absolute;background:white;display:flex;gap:1.37cqw;align-items:stretch;left:0;width:70%;padding-left:.195cqw;top:5.64%;height:4.35%}
+.custom button{color:#4d535e;background:white;font-size:.684cqw;padding:0;border-radius:0}
+.custom button.on{border-bottom:solid .2cqw #17181a;color:#111}
+.mobile .custom{width:100%;top:6.55%;height:4.9%;gap:0;justify-content:space-around;padding:0}.mobile .custom button{font-size:3.1cqw}
+dialog{border:none;padding:24px;max-width:min(96%,460px);width:450px;border-radius:16px;box-shadow:0 10px 40px #0002}dialog::backdrop{background:#12131977}
+dialog h2{margin:0}dialog p{line-height:1.5;color:#525861}
+.row,.actions{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #e7e8ee}.row label{flex:1;font-weight:600}
+.row button,.light{background:#eff0f4;color:#222326}input{accent-color:#e50914;width:16px;height:16px;vertical-align:middle;margin-right:10px}
+.actions{justify-content:flex-end;padding-top:16px}.actions button:first-child{margin-right:auto}
+footer{text-align:center;padding:18px 12px 24px;font-size:13px;color:#545964}
+@media(max-width:830px){nav strong{display:none}nav{justify-content:center}button,select{padding:8px;font-size:13px}main{margin-top:6px}}
+@media(max-width:540px){nav{display:grid;grid-template-columns:1fr auto auto;gap:6px}select{width:100%;min-width:0}#configure{grid-column:1/4;grid-row:3}dialog{padding:16px}}
+@media(min-width:831px){header{background:white;border-bottom:1px solid #e9ecef}nav strong{color:#222}nav{padding:6px 12px;max-width:none}nav button,nav select{background:#f4f5f7;font:600 12px system-ui;color:#545864;padding:7px 11px}nav button[aria-pressed=true]{background:#35373a;color:white}nav .primary{background:#e50914;color:white}}
+</style>
+<header><nav><strong>PLOTLINE   /   04</strong><select id="pick" aria-label="Screen"></select><button id="desk">Desktop</button><button id="mob">Phone</button><button id="configure">Menu settings</button><button id="size">Actual size</button><button id="hint">Show links</button><button id="back">Back</button><button class="primary" id="next">Next →</button></nav></header>
+<main id="root"></main><footer>Fictional titles and sample data. Show links reveals the available interactions. Forms, messages and posts are illustrations.</footer>
+<dialog id="dialog" aria-labelledby="dlgtitle"><h2 id="dlgtitle">Menu settings</h2><p>Choose which tabs to show. Use the arrows to change their order. New IP types can be added after Plots.</p><div id="rows"></div><div class="actions"><button class="light" id="reset">Reset</button><button class="light" id="cancel">Cancel</button><button class="primary" id="apply">Save menu</button></div></dialog>
+<script>
+const [names,desc,screens,order,defaults]=DATAHERE;
+const $=id=>document.getElementById(id),node=tag=>document.createElement(tag);
+let menu=defaults.slice(),draft=[],hidden=[],historyStack=[],key=(window.matchMedia('(max-width:760px)').matches?'m':'d')+'10',hints=false,actual=false;
+try{const a=JSON.parse(localStorage.getItem('plotline-menus-04'));if(Array.isArray(a)&&a.length&&a.every(i=>defaults.includes(i))&&new Set(a).size===a.length)menu=a}catch{}
+function btn(label,fn,title){let b=node('button');b.textContent=label;b.title=title||label;b.setAttribute('aria-label',b.title);b.onclick=fn;return b}
+function edit(){draft=menu.concat(defaults.filter(t=>!menu.includes(t)));hidden=defaults.filter(t=>!menu.includes(t));rows();if(!$('dialog').open)$('dialog').showModal()}
+function rows(){
+ $('rows').replaceChildren();
+ draft.forEach((t,i)=>{
+ const r=node('div'),label=node('label'),check=node('input');r.className='row';check.type='checkbox';check.checked=!hidden.includes(t);
+ check.onchange=()=>{if(check.checked)hidden=hidden.filter(v=>v!==t);else hidden.push(t);$('apply').disabled=hidden.length===draft.length};
+ label.append(check,names[t]);r.append(label);
+ for(const d of [-1,1]){
+ const b=btn(d<0?'↑':'↓',()=>{[draft[i],draft[i+d]]=[draft[i+d],draft[i]];rows()},'Move '+names[t]+(d<0?' up':' down'));
+ b.disabled=i+d<0||i+d>=draft.length;r.append(b)}
+ $('rows').append(r)
+ });$('apply').disabled=hidden.length===draft.length
+}
+$('apply').onclick=()=>{menu=draft.filter(t=>!hidden.includes(t));try{localStorage.setItem('plotline-menus-04',JSON.stringify(menu))}catch{}$('dialog').close();show(key,false)};
+$('cancel').onclick=()=>$('dialog').close();$('reset').onclick=()=>{draft=defaults.slice();hidden=[];rows()};
+$('configure').onclick=edit;
+function paint(k,crop=false){
+ const s=screens[k],m=k[0]==='m',i=+k.slice(1),h=s.height,cut=crop?(m?98:96):0;
+ const box=node('div');box.className='sheet'+(m?' mobile':'');let pic=node('img');pic.src=s.img;pic.width=s.width;pic.height=h;pic.alt=names[i]+'. '+desc[i];box.append(pic);
+ if(crop){box.style.marginTop='-'+cut/s.width*100+'%';box.style.clipPath='inset('+cut/h*100+'% 0 0 0)';box.style.zIndex='1'}
+ const custom=menu.join()!=defaults.join();
+ const detail=[0,1,2,3,4,9,60,61,62,63,64,65].includes(i);
+ const start=detail?45:[5,54,55,58,59].includes(i)?48:52;
+ for(const [x,y,w,ht,dest,label] of s.hit){
+  const dy=y*h/100;if(dy<cut)continue;
+  if(custom && dy>=(m?54:start)&&dy<(m?96:94)&&x<(m?99:75)&&defaults.includes(+dest.slice(1)))continue;
+  const b=btn('',()=>show(dest),label+' → '+names[+dest.slice(1)]);b.className='hot';Object.assign(b.style,{left:x+'%',top:y+'%',width:w+'%',height:ht+'%'});box.append(b)
+ }
+ if(!crop&&custom&&i!==66){
+ const row=node('div');row.className='custom';
+ if(!m){row.style.top=start/h*100+'%';row.style.height=42/h*100+'%'}
+ let selected=i>=69?14:i>=66?6:i>=54?5:i>=48?11:i>=26?10:defaults.includes(i)?i:[0,1,2,3,4,9].includes(i)?5:-1;
+ for(let t of menu){let b=btn(names[t],()=>show(k[0]+t));if(t===selected)b.className='on';row.append(b)}box.append(row)}
+ $('root').append(box);
+}
+function show(k,remember=true){
+ if(+k.slice(1)===15){edit();$('pick').value=key.slice(1);return}
+ if(!screens[k])throw Error(k);
+ if(remember&&key!==k)historyStack.push(key);key=k;
+ let m=k[0]==='m',i=+k.slice(1),arr=m?order.concat(Array.from({length:12},(_,a)=>36+a)):order;
+ $('pick').replaceChildren();for(let t of arr){let o=node('option');o.textContent=names[t];o.value=t;$('pick').append(o)}
+ $('pick').value=i;$('desk').setAttribute('aria-pressed',!m);$('mob').setAttribute('aria-pressed',m);
+ $('size').disabled=m;
+ $('root').style.width=actual&&!m?screens[k].width+'px':'100%';
+ $('root').style.maxWidth=screens[k].width+'px';$('root').replaceChildren();paint(k);
+ if(i===10){paint(k[0]+'26',true);paint(k[0]+'32',true);paint(k[0]+'11',true);paint(k[0]+'50',true)}
+ $('back').disabled=!historyStack.length;
+ $('next').onclick=()=>{let q=(arr.indexOf(i)+1)%arr.length;if(arr[q]===15)q++;show(k[0]+arr[q])};
+ window.scrollTo(actual&&!m?Math.max(0,(screens[k].width-window.innerWidth)/2):0,0)
+}
+$('desk').onclick=()=>{const i=+key.slice(1);show('d'+(i>=36&&i<=47?26+(i-36)%6:i))};
+$('mob').onclick=()=>show('m'+key.slice(1));$('back').onclick=()=>{if(historyStack.length)show(historyStack.pop(),false)};
+$('pick').onchange=()=>show(key[0]+$('pick').value);
+$('size').onclick=()=>{actual=!actual;$('size').textContent=actual?'Fit width':'Actual size';show(key,false)};
+$('hint').onclick=()=>{hints=!hints;$('root').classList.toggle('hints',hints);$('hint').textContent=hints?'Hide links':'Show links'};
+window.addEventListener('keydown',e=>{if((e.altKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('dialog').open){e.preventDefault();show(key[0]+'21')}});
+show(key);
+</script></html>
