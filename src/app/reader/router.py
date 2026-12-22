@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from src.app.core.errors import Forbidden, Invalid, NotFound, RateLimited
 from src.app.deps import get_ctx, signed_in, viewer
-from src.app.reader import service
+from src.app.reader import service, portal
 from src.app.reader.sample import SampleMarket
 
 router = APIRouter()
@@ -68,13 +68,78 @@ def browse(mode: Literal["catalog", "discover", "random", "recent"] = "catalog",
     filters = dict(theme=theme, language=language, platform=platform, format=format)
     rows = [t for t in rows if all(not val or t[k] == val for k, val in filters.items())
             and q.casefold() in (t["title"] + " " + t["author"]).casefold()]
+    if mode == "discover" and len(rows) >= 5:
+        # Keep the first four matches and give one underexposed work a turn.
+        scores, _ = portal.signals(ctx, 7, today())
+        for i in range(4, len(rows)):
+            score, n = scores.get(rows[i]["id"], (0, 0))
+            if 3 <= n <= 50 and score >= 3.5:
+                rows.insert(4, dict(rows.pop(i), reason="Hidden gem · 3–50 ratings"))
+                break
     return dict(total=len(rows), items=rows[offset:offset + limit])
 
 
 @router.get("/reader/title")
-def detail(key: str, ctx=Depends(get_ctx)):
-    return dict(work=service.card(ctx.market.title(key)), rating=ctx.fan.rating_summary(key),
-                reviews=ctx.fan.reviews(key, 20))
+def detail(key: str, v=Depends(viewer), ctx=Depends(get_ctx)):
+    title = ctx.market.title(key)
+    card = service.card(title)
+    all_cards = service.catalog(ctx.market)
+    primary = ctx.reader.aliases.get(key, key)
+    editions = [t for k, t in all_cards.items() if k != key and ctx.reader.aliases.get(k, k) == primary]
+    related = [t for k, t in all_cards.items() if k != key and t["theme"] == card["theme"]][:5]
+    return dict(work=card, rating=ctx.fan.rating_summary(key), reviews=ctx.fan.reviews(key, 20),
+                related=related, editions=editions, episodes=portal.episodes(ctx.market, key),
+                scores=ctx.reader.episode_scores(key, v.user_id),
+                updates=[e for e in portal.editorial(ctx, all_cards, today()) if e["key"] == key])
+
+
+@router.get("/reader/charts")
+def charts(order: Literal["rating", "posts", "gems", "title"] = "rating",
+           days: Literal["1", "7", "30"] = "7", group: Literal["theme", "language", "platform"] = "theme",
+           medium: Literal["", "Comics", "Novels"] = "", theme: str = "", platform: str = "",
+           language: str = "", format: str = "", q: str = "", offset: int = Query(0, ge=0),
+           ctx=Depends(get_ctx)):
+    cards = service.catalog(ctx.market)
+    votes, activity = portal.signals(ctx, int(days), today())
+    filters = dict(theme=theme, platform=platform, language=language, format=format)
+    rows = portal.ranked((t for t in cards.values()
+                          if (not medium or portal.kind(t) == medium)
+                          and all(not v or t[k] == v for k, v in filters.items())
+                          and q.casefold() in (t["title"] + " " + t["author"]).casefold()),
+                         votes, activity, order)
+    return dict(total=len(rows), items=rows[offset:offset+30],
+                comics=[t for t in rows if t["group"] == "Comics"][:10],
+                novels=[t for t in rows if t["group"] == "Novels"][:10],
+                platforms=portal.group_rows(rows, "platform", order)[:10],
+                groups=portal.group_rows(rows, group, order)[:24])
+
+
+@router.get("/reader/feed")
+def feed(mode: Literal["all", "following", "mine", "replies", "most", "guides", "popular"] = "all",
+         ctx=Depends(get_ctx), v=Depends(viewer)):
+    return portal.threads(ctx, mode, v.user_id)
+
+
+@router.get("/reader/updates")
+def updates(ctx=Depends(get_ctx)):
+    cards = service.catalog(ctx.market)
+    return [dict(e, work=cards[e["key"]]) for e in portal.editorial(ctx, cards, today())]
+
+
+class EpisodeRating(BaseModel):
+    key: str = Field(min_length=1, max_length=255)
+    episode: int = Field(ge=0, strict=True)
+    score: int | None = Field(default=None, ge=1, le=10, strict=True)
+
+
+@router.put("/reader/episode", status_code=204)
+def episode(body: EpisodeRating, v=Depends(signed_in), ctx=Depends(get_ctx)):
+    if not ctx.market.title_exists(body.key) or body.episode not in portal.episodes(ctx.market, body.key):
+        raise NotFound("Unknown episode")
+    if body.score and ctx.is_owner(v, body.key):
+        raise Forbidden("Creators cannot rate their own episodes")
+    ctx.reader.episode_vote(v.user_id, body.key, body.episode, body.score)
+    return Response(status_code=204)
 
 
 class Choice(BaseModel):
@@ -93,7 +158,7 @@ def choose(body: Choice, v=Depends(signed_in), ctx=Depends(get_ctx)):
     if body.kind == "reaction" and body.enabled and body.score not in (1, 2, 3):
         raise Invalid("Choose positive, mixed or negative")
     ctx.reader.change(v.user_id, body.kind, body.key, body.enabled,
-                      body.score if body.kind == "cover" else None)
+                      body.score if body.kind in ("cover", "reaction") else None)
     return Response(status_code=204)
 
 
@@ -169,6 +234,9 @@ def mount(app):
 
     app.state.ctx.reader = ReaderRepo(app.state.ctx.engine)
     app.state.ctx.reader.aliases = app.state.ctx.policy.load("entitlements").get("confirmed_listings", {})
+    config = app.state.ctx.policy
+    app.state.ctx.reader.editorial = (config.load("editorial").get("entries") or []
+                                       if (Path(config.dir) / "editorial.yaml").exists() else [])
     app.description = "Plotline reader community and subscription research"
     app.include_router(router)
     app.mount("/assets", StaticFiles(directory=WEB), name="reader-assets")

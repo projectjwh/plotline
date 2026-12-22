@@ -18,6 +18,11 @@ class ReaderRepo:
             query("""CREATE TABLE IF NOT EXISTS reader_rules (
                 board VARCHAR(32) PRIMARY KEY, rules TEXT NOT NULL)""")
 
+            query("""CREATE TABLE IF NOT EXISTS episode_votes (
+                account VARCHAR(32) REFERENCES users(id) ON DELETE CASCADE,
+                work VARCHAR(255) NOT NULL, episode INTEGER NOT NULL, score INTEGER NOT NULL,
+                PRIMARY KEY(account,work,episode))""")
+
     @contextmanager
     def transaction(self, account=None):
         db = self.engine.raw_connection()
@@ -53,7 +58,8 @@ class ReaderRepo:
             rows = q("SELECT kind,work,score FROM reader_items WHERE account=? AND stamp IN ('',?)", uid, day)
             for kind, work, score in rows:
                 if kind in ("cover", "reaction"):
-                    data[kind][work] = score
+                    if score is not None:
+                        data[kind][work] = score
                 elif kind in ("tracking", "opened"):
                     if (kind == "tracking" and plan == "full") or (kind == "opened" and plan == "tasting"):
                         data[kind].append(work)
@@ -97,7 +103,21 @@ class ReaderRepo:
     def reaction_mix(self, key):
         with self.transaction() as q:
             counts = dict(q("SELECT score,count(*) FROM reader_items "
-                            "WHERE kind='reaction' AND work=? GROUP BY score", key))
+                            "WHERE kind='reaction' AND work=? AND score IN (1,2,3) GROUP BY score", key))
             if sum(counts.values()) >= 10:
                 return {"positive": counts.get(3, 0), "mixed": counts.get(2, 0),
                         "negative": counts.get(1, 0)}
+
+    def episode_scores(self, key, uid):
+        with self.transaction() as q:
+            return {str(number): dict(stars=round(float(avg)/2, 2), votes=n, own=own)
+                    for number, avg, n, own in q("""SELECT episode,avg(score),count(*),
+                    max(CASE WHEN account=? THEN score END) FROM episode_votes
+                    WHERE work=? GROUP BY episode""", uid, key)}
+
+    def episode_vote(self, uid, key, episode, score):
+        with self.transaction(uid) as q:
+            q("DELETE FROM episode_votes WHERE account=? AND work=? AND episode=?", uid, key, episode)
+            if score is not None:
+                q("INSERT INTO episode_votes (account,work,episode,score) VALUES (?,?,?,?)",
+                  uid, key, episode, score)

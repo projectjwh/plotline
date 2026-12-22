@@ -61,5 +61,8 @@ def create_demo() -> FastAPI:
 
     app = create_product(Settings(app_db_url=f"sqlite:///{ROOT / 'data' / 'reader-demo.db'}",
                                   jwt_secret=token_urlsafe(48), ip_hash_salt=token_urlsafe(32)))
+    from src.app.reader.portal import seed_demo
+    from src.app.reader.router import today
     app.state.ctx.market = SampleMarket()
+    seed_demo(app.state.ctx, today())
     return app

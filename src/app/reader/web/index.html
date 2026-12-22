@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Plotline</title>
   <link rel="stylesheet" href="/assets/site.css">
+  <link rel="stylesheet" href="/assets/portal.css">
   <script defer src="/assets/app.js"></script>
+  <script defer src="/assets/portal.js"></script>
 </head>
 <body>
 <header>
   <div class="top">
-    <a href="#Home" class="wordmark">Plotline</a>
+    <a href="#Home" class="wordmark">PLOTLINE</a>
     <form id="search"><label><span aria-hidden="true">⌕</span>
       <input type="search" placeholder="Search titles or creators" aria-label="Search titles or creators" name="q" maxlength="100">
       <kbd>Alt K</kbd></label></form>
@@ -20,6 +22,7 @@
   <nav aria-label="Main" id="nav"></nav>
 </header>
 <aside id="rail"></aside>
+<aside id="drawer" hidden></aside>
 <main id="main" tabindex="-1"><p>Opening Plotline…</p></main>
 <dialog id="modal"></dialog>
 <div id="notice" role="status"></div>

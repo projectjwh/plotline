@@ -24,7 +24,7 @@ async function api(url,method="GET",body){
   if(r.status===204)return;
   const data=await r.json().catch(()=>({}));
   if(!r.ok){
-    if(r.status===401 && token){token="";storage.set("plotline.auth","");cache.clear();modal.close();await render()}
+    if(r.status===401 && token){closeDrawer();comparisons=[];token="";storage.set("plotline.auth","");cache.clear();modal.close();await render()}
     throw Error(data.message||data.detail?.[0]?.msg||"Could not complete that action. Please try again.");
   }
   return data;
@@ -45,12 +45,6 @@ function auth(register=false){
     <label>Password<input name="password" minlength="10" placeholder="At least 10 characters" type="password" autocomplete="${register?"new":"current"}-password" required></label>
     <button class="primary">${register?"Create account":"Sign in"}</button>
     ${btn(register?"I have an account":"Create a free account",register?"login":"register","","plain")}</form>`);
-}
-function menu(){
-  $("#nav").innerHTML=pages.filter(p=>!hidden.includes(p)).map(p=>`<a class="${p===page||p==="Plots"&&page==="Title"?"active":""}" href="#${p}">${p}</a>`).join("")+btn("⚙ Menu","menu","","plain");
-  $("#account").innerHTML=me.handle?btn(me.handle+" ▾","account","","plain"):btn("Sign in","login","","primary");
-  $("#catalogLabel").textContent=me.sample?"Demo catalog · Fictional titles":"";
-  $("#rail").innerHTML='<a href="#Discover"><b>✦</b>Discover</a><a href="#MY/saved"><b>☆</b>Saved</a><a href="#Forums"><b>◌</b>Forums</a><a href="#Research"><b>▥</b>Research</a>';
 }
 function cover(t){
   const i=t.sprite;
@@ -87,40 +81,6 @@ function personal(){
   <div class="soft rule"><div class="line"><b>${s.count} ${scope==="story"?"stories":"covers"}</b><b class="accent">★ ${s.average??"—"}</b></div>
   <small>${s.count?`Median ${s.median} · Weighted ${s.weighted}`:"Your first rating starts your profile."}</small></div></section>`;
 }
-async function home(){
-  const [picks,releases,boards]=await Promise.all([
-    catalog({mode:"discover",scope,limit:12}),catalog({mode:"recent",limit:6}),api("/fanboards?kind=title&limit=5")
-  ]);
-  const featured=picks.items[0]||releases.items[0];
-  if(!featured)return lead("Plotline","Your reading shelf")+empty("No new picks right now.")+btn("Revisit skipped","resetPassed");
-  const board=boards.find(b=>b.posts>0);
-  const posts=board?(await api("/fanboards/"+board.id+"/posts?limit=4")).items:[];
-  const topics=[...new Map(picks.items.map(t=>[t.theme,t])).values()].slice(0,5);
-  return `<div class="grid"><div>
-    <section class="panel home">
-      <div class="topics">${topics.map(t=>`<button class="row" data-act="topic" data-id="${esc(t.theme)}">${cover(t)}<span class="ellipsis">${esc(t.theme)}</span></button>`).join("")}</div>
-      <div class="stage">
-        <a href="${link("Title",featured.id)}" class="visual" aria-label="${esc(featured.title)}">${cover(featured)}</a>
-        <div class="info">
-          <div class="line"><span class="tag">${me.stats[scope].count?"Picked for you":"Reader spotlight"}</span><small>${esc(featured.format)}</small></div>
-          <div><h1><a href="${link("Title",featured.id)}">${esc(featured.title)} ›</a></h1>
-          <small>${esc(featured.author)} · ${esc(featured.theme)} · ${esc(featured.platform)}</small></div>
-          <p class="copy">${esc(featured.synopsis.slice(0,190))}${featured.synopsis.length>190?"…":""}</p>
-          <div class="actions rule">${btn("Start swiping →","discover",featured.id,"primary")}${saveBtn(featured.id)}</div>
-          <a href="${link("Title",featured.id)}" class="accent">Rate or discuss this title ›</a>
-        </div>
-      </div>
-    </section>
-    <section><div class="line lead"><h2>From the forums</h2><a href="#Forums">All boards ›</a></div>
-    ${posts.length?`<div class="soft"><b>${esc(board.name)}</b>${posts.map(threadLink).join("")}</div>`:
-      `<div class="soft"><h3>What made you pick up ${esc(featured.title)}?</h3><small>Share a first impression or ask a question.</small><a class="entry accent" href="${link("Title",featured.id)}">Start a discussion ›</a></div>`}
-    </section><section><div class="line lead"><h2>${me.sample?"On the shelf":"Recently added"}</h2><a href="#News">All releases ›</a></div>
-    ${releases.items.length?shelf(releases.items):empty("No new releases in the latest window.")}</section></div>
-    <aside><section><div class="line"><h2>Next reads</h2><a href="#Discover">Discover ›</a></div>
-    ${picks.items.slice(1,6).map(t=>entry(t)).join("")||"<small>Rate more stories for fresh picks.</small>"}</section>
-    ${personal()}<section><h2>Following</h2>${rowsById(me.follows).slice(0,4).map(t=>entry(t)).join("")||'<small>Follow a title from its story page.</small>'}</section>
-    <section><a class="entry" href="#Research"><span><strong>Plotline Research</strong><small>Explore a fictional report</small></span><b>›</b></a></section></aside></div>`;
-}
 async function discovery(){
   let items=[], total=0, start=0;
   do {
@@ -139,7 +99,7 @@ async function discovery(){
     `<section class="frame stage"><div class="visual" data-swipe="${esc(t.id)}">${cover(t)}</div>
     <div class="info"><div class="line"><span class="tag">${esc(t.theme)}</span><small>${total} unrated</small></div>
     <div><h1><a href="${link("Title",t.id)}">${esc(t.title)} ›</a></h1><small>${esc(t.author)} · ${esc(t.platform)} · ${esc(t.format)}</small></div>
-    <p class="copy">${esc(t.synopsis.slice(0,220))}${t.synopsis.length>220?"…":""}</p>
+    ${mode==="discover"&&t.reason?`<small class="accent">${esc(t.reason)}</small>`:""}<p class="copy">${esc(t.synopsis.slice(0,220))}${t.synopsis.length>220?"…":""}</p>
     <div class="rule"><div class="line"><b>Rate this</b>${scopes()}</div>${stars(t.id)}
     <small>Swipe left to pass or right to save. Neither counts as a rating.</small></div>
     <div class="actions">${btn("← Pass","pass",t.id)}${btn(saved(t.id)?"Saved · Next →":"Save →","next",t.id,"primary")}</div>
@@ -147,61 +107,10 @@ async function discovery(){
     <section><div class="line lead"><h2>More to explore</h2><a href="#Plots">All plots ›</a></div>${shelf(rest.slice(0,6))||""}</section>
     </div><aside><section><h2>${mode==="random"?"In the shuffle":me.stats[scope].count?"More for you":"Up next"}</h2>
     <small>${mode==="random"?"A fresh mix of unrated titles":"Based on your "+scope+" ratings and filters"}</small>
-    ${rest.slice(0,5).map(x=>entry(x)).join("")||empty("Try another filter.")}</section>
+    ${rest.slice(0,5).map(x=>entry(x,"›",mode==="discover"?x.reason:undefined)).join("")||empty("Try another filter.")}</section>
     ${personal()}<section><h2>Saved for later</h2>${rowsById(me.saved).slice(0,3).map(x=>entry(x)).join("")||'<small>Swipe right to start a reading list.</small>'}</section></aside></div>`;
 }
-function table(items){
-  if(!items.length)return empty("No titles here yet.");
-  return `<div class="table"><table><thead><tr><th>Title / creator</th><th>Format</th><th>Language</th><th>Platform</th><th>My story rating</th><th>Library</th></tr></thead>
-    <tbody>${items.map(t=>`<tr><td>${entry(t,"")}</td><td>${esc(t.format)}</td><td>${esc(t.language)}</td><td>${esc(t.platform)}</td>
-    <td>${me.story[t.id]?"★ "+me.story[t.id]/2:"—"}</td><td>${saveBtn(t.id)}</td></tr>`).join("")}</tbody></table></div>`;
-}
-async function plots(){
-  const {items,total}=await catalog({...filters,q:term,offset,mode:page==="News"?"recent":"catalog"});
-  return lead(page==="News"?"New listings":term?`Results for “${term}”`:"All plots",page==="News"?(me.sample?"Sample release shelf":"First observed in the latest 30-day window"):total+" titles")+
-    controls()+table(items)+`<div class="actions rule">${offset?btn("Previous","prev"):""}${offset+items.length<total?btn("Next","more"):""}</div>`;
-}
-
-const threadLink=p=>`<a class="entry" href="${link("Post",p.id)}"><span><strong>${esc(p.title)}</strong><small>${esc(p.author.name)} · ${esc(p.created_at?.slice(0,10))}</small></span><b>${p.comment_count||0} replies</b></a>`;
-async function title(){
-  const {work:t,rating,reviews}=await api("/reader/title?key="+enc(key));
-  remember([t]);
-  const board=await api("/fanboards/by/title/"+enc(key));
-  const rules=await api("/reader/rules/"+board.id);
-  const {items}=await api("/fanboards/"+board.id+"/posts");
-  return lead(t.title,t.author+" · "+t.theme+" · "+t.platform,`<div class="actions">${saveBtn(key)}
-    ${btn(me.follows.includes(key)?"Following":"Follow","follow",key)}${btn("Add to list","addList",key)}</div>`)+
-    `<div class="grid"><div><section class="frame stage"><div class="visual">${cover(t)}</div><div class="info">
-    <div class="line"><span class="tag">${esc(t.format)}</span><small>${esc(t.language)}</small></div>
-    <h2>${rating.votes?"★ "+(rating.weighted/2).toFixed(2)+" · "+rating.votes+" story ratings":"No community ratings yet"}</h2>
-    <small>Weighted community score · Verified owners excluded</small>
-    <p class="copy">${esc(t.synopsis)}</p>
-    <div class="rule"><div class="line"><b>My rating</b>${scopes()}</div>${stars(key)}
-    ${me[scope][key]?btn("Remove rating","removeRating",key,"plain"):""}
-    ${scope==="story"&&me.story[key]?btn("Write or edit review","review",key,"plain accent"):""}</div>
-    </div></section>
-    <section class="soft"><h2>How did it land?</h2><small>Optional feedback for aggregate research. Stored separately from forum posts, even if a post is removed. Select again to withdraw.</small>
-    <div class="actions rule">${["Negative","Mixed","Positive"].map((label,i)=>btn(label,"react",i+1,me.reaction?.[key]===i+1?"chip active":"chip")).join("")}</div></section>
-    <section><h2>Reader reviews</h2>${reviews.map(r=>`<article class="post"><b>${esc(r.handle)} · ★ ${r.score/2} ${r.owner?"· Creator":""}</b><p class="copy">${esc(r.review)}</p></article>`).join("")||"<small>Rate the story to leave the first review.</small>"}</section>
-    </div><aside><section><div class="line"><h2>Latest discussion</h2>${btn("+ Post","compose",board.id,"plain accent")}</div>
-    ${items.map(threadLink).join("")||empty("Start a conversation about this title.")}</section><section><h2>Board guidelines</h2><p class="copy rule" id="boardRules">${esc(rules.rules||"Respect other fans and mark spoilers.")}</p>
-    ${rules.editable?btn("Edit guidelines","rules",board.id):""}</section><section>
-    <h2>Research</h2><small>Viewership, growth and reader response</small>
-    <div class="actions rule">${me.plan==="reader"?'<a href="#Research">See sample report ›</a>':btn("Open report","report",key)}${me.plan==="full"?trackBtn(key):""}</div></section></aside></div>`;
-}
-async function boards(){
-  const groups=(await api("/fanboards?kind=title")).filter(g=>g.posts);
-  const popular=page==="Trends";
-  const featured=groups.find(g=>g.id===key)||groups[0];
-  const r=featured?await api("/fanboards/"+featured.id+"/posts?tab="+(popular?"concept":"all")):null;
-  const works=(await catalog({mode:"discover",limit:6})).items;
-  return lead(popular?"Reader highlights":"Forums",popular?"Fan picks promoted by community voting":"Find a story and join its discussion",'<a class="accent" href="#Plots">Browse titles ›</a>')+
-    `<div class="grid"><div><section><div class="line lead"><h2>${esc(featured?.name||"Choose a story below")}</h2>
-    ${featured?btn("+ Start discussion","compose",featured.id,"primary"):""}</div>
-    ${r?.items.map(threadLink).join("")||empty(popular?"No promoted posts yet. Vote for your favorites in Forums.":"No discussions yet. Open a story to write the first post.")}
-    </section><section><h2 class="lead">Explore more stories</h2>${shelf(works)}</section></div>
-    <aside><h2>Active boards</h2>${groups.map(g=>`<a class="entry" href="${link(page,g.id)}"><span class="ellipsis">${esc(g.name)}</span><b>›</b></a>`).join("")||"<small>Boards appear after their first post.</small>"}</aside></div>`;
-}
+const threadLink=p=>`<a class="entry" href="${link("Post",p.id)}"><span><strong>${esc(safeSubject(p))}</strong><small>${esc(p.author.name)} · ${esc(p.created_at?.slice(0,10))}</small></span><b>${p.comment_count||0} replies</b></a>`;
 function contribution(p,type){
   const ref=type+"/"+p.id;
   if(p.deleted)return empty("This contribution was removed.");
@@ -217,7 +126,7 @@ async function thread(){
     <form id="reply" class="stack rule"><label>Join in<textarea name="body" required maxlength="2000"></textarea></label><button class="primary">Reply</button></form>
     </section><aside><h2>Community rules</h2><p class="copy rule">Discuss the work, respect other fans and mark spoilers. Authors and board moderators can remove contributions. Report abuse for review.</p></aside></div>`;
 }
-async function profile(){
+async function ratingProfile(){
   if(!me.handle)return lead("MY","Sign in to see your ratings, lists and recommendations.",btn("Sign in","login","","primary"));
   const s=me.stats[scope],tab=key||"ratings";
   const {lists}=await api("/users/"+enc(me.handle));
@@ -276,12 +185,7 @@ function analysis(r){
   <div><h3>Reader sentiment</h3><small>${r.sentiment?fmt(r.sentiment.positive)+" positive · "+fmt(r.sentiment.mixed)+" mixed · "+fmt(r.sentiment.negative)+" negative":"Available from ten explicit reactions on a current report."}</small></div></div>
   <div class="pair rule"><div><h3>Modelled value</h3><small>${band?"$"+fmt(band.low)+" – $"+fmt(band.high)+" · "+esc(r.model.model):"No valuation estimate available for this snapshot."}</small></div>
   <div><h3>Annual revenue scenario</h3><small>${revenue?"$"+fmt(revenue.low)+" – $"+fmt(revenue.high)+" · Modelled, before costs":"No platform revenue model for this snapshot."}</small></div></div></section>
-  ${r.id?"":`<section class="soft"><h2>What would a new subscription be worth?</h2>
-    <p class="copy">The launch window added 885 subscribers in the last seven days. A campaign ran during that period. Its incremental impact remains unknown.</p>
-    <div class="actions rule"><label>Paid conversion %<input type="number" id="conversion" min="0" max="100" value="5"></label>
-    <label>Monthly price USD<input type="number" id="price" min="0" step=".01" value="6"></label>
-    <div><small>Monthly gross scenario</small><b id="scenario" class="big">$265.50</b></div></div>
-    <small>Illustrative assumptions · Before churn, fees and tax</small></section>`}
+
   <section><details><summary>Daily observations</summary><div class="table"><table><thead><tr><th>Date</th><th>Views</th><th>Likes</th><th>Subscriptions</th><th>Comments</th></tr></thead><tbody>
     ${r.rows.slice().reverse().map(a=>`<tr><td>${esc(a.date)}</td><td>${fmt(a.views)}</td><td>${fmt(a.likes)}</td><td>${fmt(a.subscribers)}</td><td>${fmt(a.comments)}</td></tr>`).join("")}</tbody></table></div></details></section>`;
 }
@@ -291,7 +195,7 @@ async function research(){
   const items=free?[]:await api("/reader/research-catalog?q="+enc(term));
   return lead("Business research",free?"Explore one fictional report at no charge.":full?"Full access · "+me.tracking.length+" of 100 tracked":"Tasting · "+me.opened.length+"/5 works today · Archive date "+me.cutoff,
     free&&!me.handle?btn("Sign in","login"):btn("View sample","sample"))+
-    `<div class="grid"><div>${analysis(reportData||sample)}</div><aside>
+    `<div class="grid"><div>${researchBody()}</div><aside>
     ${free?`<section><h2>Research plans</h2><div class="soft rule"><h3>Tasting</h3><p>Five distinct works per UTC day. Data delayed by one calendar year.</p></div>
     <div class="soft rule"><h3>Full</h3><p>Current and historical reports with up to 100 tracked works.</p></div>
     <small>Access is activated by an administrator. Community features are free for everyone.</small></section>`:
@@ -304,17 +208,20 @@ async function research(){
 async function render(){
   const generation=++renderId;
   try{
-    const [route,ref]=location.hash.slice(1).split("/");
-    page=route||"Home";key=decodeURIComponent(ref||"");
+    const [route,ref,sub,ep]=location.hash.slice(1).split("/");
+    subtab=decodeURIComponent(sub||"");episodeNo=Number(ep||0);page=route||"Home";key=decodeURIComponent(ref||"");
     if(page!=="Research")reportData=null;
     const state=await api("/reader");
     if(generation!==renderId)return;
     me=state;remember(state.works);menu();
-    if(me.plan==="reader"||reportData?.plan!==me.plan||reportData?.day!==me.cutoff)reportData=null;
-    const views={Home:home,Discover:discovery,Plots:plots,News:plots,Title:title,Forums:boards,Trends:boards,Post:thread,MY:profile,List:listPage,Research:research};
+    const canRead=r=>me.plan!=="reader"&&r.owner===me.handle&&r.plan===me.plan&&r.day===me.cutoff;
+    if(reportData&&!canRead(reportData))reportData=null;
+    comparisons=comparisons.filter(canRead);
+    const views={Home:home,Discover:discovery,Plots:plots,News:news,Title:title,Forums:boards,Trends:trends,Post:thread,MY:profile,List:listPage,Research:research};
     const view=Object.hasOwn(views,page)?views[page]:discovery;
     const html=await (typeof view==="function"?view:discovery)();
     if(generation!==renderId)return;
+    main.className=page==="Title"?"titlePage":page==="Home"?"homePage":"";
     main.innerHTML=html;
     document.title="Plotline · "+page;
   }catch(e){
@@ -364,20 +271,21 @@ async function act(a,id,score){
   if(a==="register"||a==="login")return auth(a==="register");
   if(a==="account")return dialog(me.handle,`<div class="stack"><a href="#MY">My profile ›</a>${btn("Sign out","logout")}</div>`);
   if(a==="logout"){
+    closeDrawer();comparisons=[];
     token="";storage.set("plotline.auth","");modal.close();cache.clear();advanced.clear();
     reportData=null;toast("");main.innerHTML="";return go("Home");
   }
-  if(a==="menu")return dialog("Navigation",`<form id="menus" class="stack">${pages.slice(1,-1).map(p=>`<label class="row"><input type="checkbox" name="${p}" ${hidden.includes(p)?"":"checked"}>${p}</label>`).join("")}<button class="primary">Apply</button></form>`);
+  if(await portalAction(a,id,score))return;
   if(a==="undo"){const f=undo;toast("");if(f)await f();return}
-  if(a==="topic"){filters={theme:id};term="";return go("Plots")}
+  if(a==="topic"){medium="";filters={theme:id};term="";return go("Plots")}
   if(a==="discover"){filters={};mode="discover";advanced.clear();return go("Discover")}
   if(a==="profile")return go("MY",id);
   if(a==="scope"){scope=id;advanced.clear();return render()}
   if(a==="mode"){mode=id;return render()}
-  if(a==="reset"){filters={};offset=0;term="";advanced.clear();$("#search").reset();return render()}
+  if(a==="reset"){medium="";plotSort="rating";filters={};offset=0;term="";advanced.clear();$("#search").reset();return render()}
   if(a==="prev"||a==="more"){offset+=a==="prev"?-30:30;window.scrollTo(0,0);return render()}
   if(a==="copy"){await navigator.clipboard.writeText(location.href);return toast("List link copied")}
-  if(a==="sample"){reportData=null;return render()}
+  if(a==="sample"){reportData=null;businessTab="Report";return render()}
   if(!me.handle)return auth();
   if(a==="rate"||a==="removeRating")return rate(id,a==="rate"?Number(score):null);
   if(a==="rules")return dialog("Edit board guidelines",`<form class="stack" id="rules" data-board="${esc(id)}"><textarea name="rules" maxlength="1000">${esc($("#boardRules").textContent)}</textarea><button class="primary">Save</button></form>`);
@@ -396,7 +304,7 @@ async function act(a,id,score){
   }else if(a==="review"){
     return dialog("Review the story",`<form class="stack" id="review"><label>Public review<textarea maxlength="5000" name="review">${esc(me.reviews?.[id])}</textarea></label><button class="primary">Save review</button></form>`);
   }else if(a==="compose"){
-    return dialog("Start a discussion",`<form id="compose" data-board="${esc(id)}" class="stack"><label>Subject<input name="title" required maxlength="120"></label><label>Post<textarea name="body" required maxlength="20000"></textarea></label><button class="primary">Publish post</button></form>`);
+    return composer(id);
   }else if(a==="up"||a==="down"){
     const [target_type,target_id]=id.split("/");
     await api("/votes","POST",{target_type,target_id,value:a==="up"?1:-1});
@@ -415,21 +323,26 @@ async function act(a,id,score){
     await api("/lists/"+enc(key)+"/items/remove","POST",{title_key:id});
   }else if(a==="report"){
     const r=await api("/reader/report","POST",{key:id,days:365});
-    reportData={...r,plan:me.plan,day:me.cutoff};window.scrollTo(0,0);return go("Research");
+    reportData={...r,owner:me.handle,plan:me.plan,day:me.cutoff};
+    comparisons=[reportData,...comparisons.filter(t=>t.id!==r.id)].slice(0,6);
+    if(page!=="Research"||businessTab==="Library")businessTab="Report";window.scrollTo(0,0);return go("Research");
   }
   await render();
 }
 async function submit(form){
   const body=Object.fromEntries(new FormData(form));
   const id=form.id;
+  if(await portalSubmit(form,body))return;
   if(id==="auth"){
     const r=await api("/auth/"+(body.handle?"register":"login"),"POST",body);
     token=r.token;storage.set("plotline.auth",token);
   }else if(id==="menus"){
+    order=[...form.querySelectorAll("[name]")].map(el=>el.name);
+    storage.set("plotline.order",order.join(","));
     hidden=pages.slice(1,-1).filter(p=>!body[p]);
     storage.set("plotline.menu",hidden.join(","));
   }else if(id==="search"||id==="reports"){
-    term=body.q.trim();filters={};offset=0;
+    term=body.q.trim();medium="";plotSort="title";filters={};offset=0;
     if(id==="reports")return render();
     return go("Plots");
   }else if(id==="rules"){
@@ -437,8 +350,9 @@ async function submit(form){
   }else if(id==="review"){
     await voteStory(key,me.story[key],body.review);
   }else if(id==="compose"){
+    body.title=(form.dataset.prefix||"")+body.title.trim();
     const p=await api("/fanboards/"+form.dataset.board+"/posts","POST",body);
-    modal.close();return go("Post",p.id);
+    removeDraft(form.dataset.board);modal.close();return go("Post",p.id);
   }else if(id==="reply"){
     if(!me.handle)return auth();
     await api("/posts/"+enc(key)+"/comments","POST",body);
@@ -461,7 +375,7 @@ const advanced=new Set();
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");
   if(b)run(()=>act(b.dataset.act,b.dataset.id,b.dataset.score));
-  if(e.target.closest("a"))modal.close();
+  if(e.target.closest("a")){modal.close();closeDrawer()}
 });
 document.addEventListener("submit",e=>{e.preventDefault();run(()=>submit(e.target))});
 document.addEventListener("change",e=>{
@@ -470,7 +384,7 @@ document.addEventListener("change",e=>{
 document.addEventListener("input",e=>{
   if(["price","conversion"].includes(e.target.id)){
     const p=$("#price"),c=$("#conversion");
-    $("#scenario").textContent=p.value&&c.value&&p.checkValidity()&&c.checkValidity()?"$"+fmt(Math.round(885*p.value*c.value)/100):"—";
+    $("#scenario").textContent=p.value&&c.value&&p.checkValidity()&&c.checkValidity()?"$"+fmt(Math.round(Number($("#scenario").dataset.delta)*p.value*c.value)/100):"—";
   }
 });
 document.addEventListener("pointerdown",e=>{
@@ -491,7 +405,6 @@ document.addEventListener("pointerup",e=>{
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(e.clientY-y)*1.5)run(()=>act(dx>0?"next":"pass",card.dataset.swipe));
 });
 document.addEventListener("keydown",e=>{
-  if(e.altKey&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search input").focus()}
+  if((e.metaKey||e.altKey)&&e.key.toLowerCase()==="k"){e.preventDefault();$("#search input").focus()}
 });
-window.addEventListener("hashchange",()=>{modal.close();offset=0;window.scrollTo(0,0);render()});
-render();
+window.addEventListener("hashchange",()=>{closeDrawer();modal.close();offset=0;window.scrollTo(0,0);render()});

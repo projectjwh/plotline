@@ -1,0 +1,4 @@
+# Curated release dates and coverage. Only checked listing IDs are displayed.
+# For example, add a record under entries with key, kind (Release, Editorial
+# or Notice), date (YYYY-MM-DD UTC), source, headline and optional body.
+entries: []

@@ -55,6 +55,10 @@ def test_community_and_artwork(product):
     path = "/posts/" + post.json()["id"]
     assert c.post(path + "/comments", headers=second, json={"body": "Great pacing"}).status_code == 201
     assert c.get(path).json()["comments"][0]["body"] == "Great pacing"
+    assert c.get("/reader/feed?mode=replies", headers=h).json()[0]["comment_count"] == 1
+    assert c.get("/reader/feed?mode=mine", headers=second).json() == []
+    assert c.post(path + "/delete", headers=h).is_success
+    assert c.get("/reader/feed").json() == []
 
 
 def test_archive_and_upgrade(product, monkeypatch):
@@ -117,3 +121,49 @@ def test_parallel_receipts(product):
     with ThreadPoolExecutor(6) as pool:
         assert sum(pool.map(attempt, map(str, range(15)))) == 4
     assert len(repo.state(uid, day)["opened"]) == 5
+
+
+def test_public_rankings_and_reactions(product):
+    c = product
+    for asset in ("portal.js", "portal.css"):
+        assert c.get("/assets/" + asset).status_code == 200
+    key = TITLES[0][0]
+    _, h = register(c, "rater")
+    assert c.put("/ratings/" + key, headers=h, json={"score": 10}).status_code == 200
+    result = c.get("/reader/charts?medium=Comics&days=7").json()
+    assert result["items"][0]["id"] == key
+    assert result["items"][0]["votes"] == 1
+    assert all(row["group"] == "Comics" for row in result["items"])
+    assert not {"views", "likes", "est_usd", "subscribers", "momentum_pct"} & result["items"][0].keys()
+    assert c.get("/reader/charts?days=8").status_code == 422
+    assert c.get("/reader/charts?order=gems").json()["total"] == 0
+    assert c.get("/reader/title", params={"key": key}).json()["episodes"] == []
+    body = dict(key=key, kind="reaction", enabled=True, score=3)
+    assert c.put("/reader/choice", headers=h, json=body).status_code == 204
+    assert c.get("/reader", headers=h).json()["reaction"][key] == 3
+    assert c.app.state.ctx.reader.reaction_mix(key) is None
+    assert c.put("/reader/choice", headers=h, json=dict(body, enabled=False)).status_code == 204
+    assert c.get("/reader", headers=h).json()["reaction"] == {}
+
+
+def test_demo_portal(product):
+    from src.app.reader import portal
+    from src.app.reader.sample import SampleMarket
+    c = product
+    ctx = c.app.state.ctx
+    ctx.market = SampleMarket()
+    for _ in range(2):
+        portal.seed_demo(ctx, router.today())
+    assert len(c.get("/reader/feed").json()) == 9
+    assert len(c.get("/reader/updates").json()) == 18
+    assert c.get("/reader/charts?medium=Novels").json()["total"] == 3
+    _, h = register(c, "episode_reader")
+    rating = dict(key="demo-0", episode=42, score=9)
+    assert c.put("/reader/episode", json=rating).status_code == 401
+    assert c.put("/reader/episode", headers=h, json=rating).status_code == 204
+    endpoint = "/reader/title?key=demo-0"
+    assert c.get(endpoint).json()["scores"]["42"] == {"stars": 4.5, "votes": 1, "own": None}
+    assert c.get(endpoint, headers=h).json()["scores"]["42"]["own"] == 9
+    assert c.put("/reader/episode", headers=h, json=dict(rating, episode=999)).status_code == 404
+    assert c.put("/reader/episode", headers=h, json=dict(rating, score=None)).status_code == 204
+    assert c.get(endpoint).json()["scores"] == {}

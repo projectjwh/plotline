@@ -17,7 +17,7 @@ def archive_date(day):
 def card(row):
     # A positive allowlist also protects future warehouse additions.
     return dict(id=row["comic_id"], title=row.get("title") or "Untitled",
-                author=row.get("author") or "Unknown creator",
+                publisher=row.get("publisher"), status=row.get("status"), author=row.get("author") or "Unknown creator",
                 platform=row.get("platform") or row.get("source") or "Unknown platform",
                 format=row.get("content_type") or "Other",
                 language=row.get("language") or "Unspecified",
@@ -31,7 +31,7 @@ def catalog(market):
 
     def build():
         columns = ["comic_id", "title", "author", "platform", "source", "content_type",
-                   "language", "genre", "genre_en", "synopsis", "cover"]
+                   "language", "genre", "genre_en", "synopsis", "cover", "publisher", "status"]
         frame = market.universe()
         return {r["comic_id"]: card(r) for r in frame.select(
             [c for c in columns if c in frame.columns]).iter_rows(named=True) if r["comic_id"]}
@@ -62,7 +62,13 @@ def recommend(cards, votes, passed):
         return sum(weights[k, t[k]] for k in features)
 
     skip = set(votes) | set(passed)
-    return sorted((t for key, t in cards.items() if key not in skip), key=strength, reverse=True)
+    picks = sorted((t for key, t in cards.items() if key not in skip),
+                   key=lambda t: (-strength(t), t["title"].casefold()))
+    result = []
+    for t in picks:
+        matches = [t[k] for k in features if weights[k, t[k]] > 0]
+        result.append(dict(t, reason="Matches your ratings · " + " / ".join(matches[:2])) if matches else t)
+    return result
 
 
 def observations(market, key, cutoff, since):
