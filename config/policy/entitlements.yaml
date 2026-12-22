@@ -10,3 +10,10 @@ personas:
   investor:
     claim_types: [investor_entity]
     plan: investor
+
+# Paid reporting grants confer no persona or moderation privileges.
+report_plans: [tasting, full]
+
+# Only manually confirmed equivalents. An empty map keeps every listing independent.
+# Map each additional comic_id directly to its primary comic_id.
+confirmed_listings: {}

@@ -56,10 +56,11 @@ class EntitlementService:
     def __init__(self, repo: GrantRepo, policy: dict, approved_claims: Callable[[str], list[dict]]):
         self.repo = repo
         self.personas: dict = policy.get("personas", {})
+        self.report_plans = set(policy.get("report_plans", []))
         self._approved_claims = approved_claims
 
     def plans(self) -> list[str]:
-        return sorted({p["plan"] for p in self.personas.values()})
+        return sorted(self.report_plans | {p["plan"] for p in self.personas.values()})
 
     def resolve(self, user: dict | None) -> Viewer:
         if not user:

@@ -23,7 +23,7 @@ TITLE_COLS = ["comic_id", "source", "platform", "title", "genre", "author", "pub
               "views", "subscribers", "likes", "comments", "rating", "best_rank", "latest_rank",
               "reach_pct", "momentum_pct", "engagement_pct", "monetization_pct", "quality_pct",
               "plotscore", "est_usd", "momentum", "like_through", "subs_per_view",
-              "cover", "synopsis", "status", "tags"]
+              "language", "cover", "synopsis", "status", "tags"]
 SORTS = {"plotscore", "views", "views_change_pct", "rank_change", "readiness", "est_usd", "latest_rank"}
 
 

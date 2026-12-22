@@ -21,7 +21,7 @@ from src.app.verification.router import router as verification_router
 log = logging.getLogger("plotline.app")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, *, reader: bool = False) -> FastAPI:
     settings = settings or Settings.from_env()
     app = FastAPI(title="Plotline", version="2.0",
                   description="Story-IP market + community. Fans free; verified authors, publishers and IP investors premium.")
@@ -37,8 +37,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health():
         return {"status": "ok"}
 
-    # fan/community routes carry sub-resources, so mount them before the /titles/{id:path} catch-all
-    for r in (identity_router, fan_router, community_router, verification_router, premium_router, admin_router,
-              market_router):
+    for r in (identity_router, fan_router, community_router, verification_router, admin_router):
         app.include_router(r)
+    if reader:
+        from src.app.reader.router import mount
+        mount(app)
+    else:
+        # Preserve the original internal API without exposing its KPI routes on the reader host.
+        app.include_router(premium_router)
+        app.include_router(market_router)
+    return app
+
+
+def create_product(settings: Settings | None = None) -> FastAPI:
+    return create_app(settings, reader=True)
+
+
+def create_demo() -> FastAPI:
+    """Local-only sample using its own account store, never DATABASE_URL."""
+    from src.app.core.config import ROOT
+    from src.app.reader.sample import SampleMarket
+    from secrets import token_urlsafe
+
+    app = create_product(Settings(app_db_url=f"sqlite:///{ROOT / 'data' / 'reader-demo.db'}",
+                                  jwt_secret=token_urlsafe(48), ip_hash_salt=token_urlsafe(32)))
+    app.state.ctx.market = SampleMarket()
     return app
