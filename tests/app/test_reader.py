@@ -158,9 +158,9 @@ def test_demo_portal(product):
     ctx.market = SampleMarket()
     for _ in range(2):
         portal.seed_demo(ctx, router.today())
-    assert len(c.get("/reader/feed").json()) == 9
-    assert len(c.get("/reader/updates").json()) == 18
-    assert c.get("/reader/charts?medium=Novels").json()["total"] == 3
+    assert len(c.get("/reader/feed").json()) == 27
+    assert len(c.get("/reader/updates").json()) == 47
+    assert c.get("/reader/charts?medium=Novels").json()["total"] == 12
     _, h = register(c, "episode_reader")
     rating = dict(key="demo-0", episode=42, score=9)
     assert c.put("/reader/episode", json=rating).status_code == 401

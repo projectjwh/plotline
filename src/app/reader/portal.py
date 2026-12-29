@@ -2,7 +2,7 @@
 from collections import defaultdict
 from datetime import timedelta
 
-from src.app.reader.sample import SampleMarket
+from src.app.reader.sample import BOOKS, SampleMarket
 
 HEADLINES = [
     ("Why the clock in Night Courier runs five minutes slow", "The station clock and Mira’s ticket disagree. Revisit the opening scene before reading the latest thread."),
@@ -20,15 +20,18 @@ HEADLINES = [
 def editorial(ctx, cards, today):
     if isinstance(ctx.market, SampleMarket):
         out = []
-        for i, (headline, body) in enumerate(HEADLINES):
+        for i, book in enumerate(BOOKS):
+            headline, body = HEADLINES[i] if i < len(HEADLINES) else (
+                book["title"] + " · " + book["prompt"], book["synopsis"])
             key = f"demo-{i}"
             official = i in (1, 3, 5, 8)
             out.append(dict(key=key, kind="Notice" if official else "Editorial",
                             source=cards[key]["platform"] if official else "Plotline desk",
                             headline=headline, body=body, date=str(today - timedelta(days=i // 2))))
-            out.append(dict(key=key, kind="Release", source=cards[key]["platform"],
-                            headline="Finale" if i == 3 else f"Episode {43-i}",
-                            body="", date=str(today + timedelta(days=i))))
+            if book["status"] == "Ongoing":
+                out.append(dict(key=key, kind="Release", source=cards[key]["platform"],
+                                headline="Finale" if i == 3 else f"Episode {43-i}",
+                                body="", date=str(today + timedelta(days=i))))
         return out
     return [dict(key=r["key"], kind=r["kind"], source=str(r["source"]), headline=str(r["headline"]),
                  body=str(r.get("body", "")), date=str(r["date"]))
@@ -139,39 +142,35 @@ def seed_demo(ctx, day):
     from datetime import datetime, time
     from secrets import token_urlsafe
     start = datetime.combine(day, time.min)
-    prompts = [
-        "Did you catch the date on Mira’s ticket?", "Which track belongs on the B side?",
-        "What memory would you trade for the forest?", "Was the ninth orbit real?",
-        "Is the cat leading us in circles?", "Why did he bring only one banner?",
-        "What would you tell your future self?", "Watch the reflection in the window",
-        "Which island would you save first?",
-    ]
+    prompts = [b["prompt"] for b in BOOKS]
     with ctx.reader.transaction("demo-seed") as q:
-        if q("SELECT 1 FROM users WHERE id='demo-fan-0'").fetchone():
-            return
         for j in range(12):
+            if q("SELECT 1 FROM users WHERE id=?", f"demo-fan-{j}").fetchone():
+                continue
             # No shared demo login. The generated secrets are discarded.
             uid = f"demo-fan-{j}"
             secret = ctx.identity.provider.hash_password(token_urlsafe(32))
             q("""INSERT INTO users (id,email,handle,password_hash,is_admin,created_at)
                 VALUES (?,?,?,?,FALSE,?)""", uid, f"demo{j}@plotline.invalid", f"Demo Fan {j+1}", secret, start)
         for i, prompt in enumerate(prompts):
+            if q("SELECT 1 FROM posts WHERE id=?", f"demo-post-{i}").fetchone():
+                continue
             key = f"demo-{i}"
             board = q("SELECT id FROM fanboards WHERE kind='title' AND ref=?", key).fetchone()
             bid = board[0] if board else f"demo-board-{i}"
             if not board:
                 q("INSERT INTO fanboards (id,kind,ref,name,created_at) VALUES (?,'title',?,?,?)",
                   bid, key, ctx.market.title(key)["title"], start)
-            for j in range(12-i):
+            for j in range(12-i%10):
                 q("""INSERT INTO ratings (user_id,title_key,score,is_owner,created_at,updated_at)
                     VALUES (?,?,?,FALSE,?,?)""", f"demo-fan-{j}", key, 10-(j+i)%(3+i%4), start, start)
             when = start - timedelta(hours=i*6)
             q("""INSERT INTO posts (id,fanboard_id,user_id,voter_key,ip_prefix,ip_hash,title,body,up,down,views,
                 is_concept,is_notice,created_at) VALUES (?,?,?,?,'demo','demo',?,?,0,0,0,FALSE,FALSE,?)""",
-              f"demo-post-{i}", bid, f"demo-fan-{i}", f"u:demo-fan-{i}", prompt,
+              f"demo-post-{i}", bid, f"demo-fan-{i%12}", f"u:demo-fan-{i%12}", prompt,
               ctx.market.title(key)["synopsis"] + " " + prompt, when)
             for j in range((9-i)%5):
-                n = i+j+1
+                n = (i+j+1) % 12
                 q("""INSERT INTO comments (id,post_id,user_id,voter_key,ip_prefix,ip_hash,body,up,down,created_at)
                      VALUES (?,?,?,?,'demo','demo',?,0,0,?)""", f"demo-reply-{i}-{j}", f"demo-post-{i}", f"demo-fan-{n}",
                   f"u:demo-fan-{n}", ["I missed this on my first read.", "The cover gave it away for me.",

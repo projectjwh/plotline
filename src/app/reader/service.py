@@ -22,7 +22,8 @@ def card(row):
                 format=row.get("content_type") or "Other",
                 language=row.get("language") or "Unspecified",
                 theme=row.get("genre_en") or row.get("genre") or "Other",
-                synopsis=row.get("synopsis") or "", cover=row.get("cover"), sprite=row.get("sprite"))
+                synopsis=row.get("synopsis") or "", cover=row.get("cover"), sprite=row.get("sprite"),
+                artist=row.get("artist"), year=row.get("year"), tags=row.get("tags") or [])
 
 
 def catalog(market):
@@ -74,7 +75,7 @@ def recommend(cards, votes, passed):
 def observations(market, key, cutoff, since):
     if isinstance(market, SampleMarket):
         t = market.title(key)
-        return t["title"], sample_series(t["sprite"], cutoff)
+        return t["title"], sample_series(t["sprite"], cutoff, (cutoff - since).days + 1)
     wh = market.wh
     have = wh.columns("fact_title_daily")
     if not {"comic_id", "date", "title", "scraped_at", "views"} <= have:
