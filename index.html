@@ -1,92 +1,32 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plotline • Reader preview</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#0d0d10;color:#faf9f6;font:15px/1.5 Geist,Arial,sans-serif;color-scheme:dark}main,header,footer{width:min(1120px,92%);margin:auto}header,.row,nav,.between{display:flex;align-items:center;gap:14px}.between,header{justify-content:space-between}header{height:78px}a{color:inherit;text-decoration:none}a:hover,button:hover,nav .on,.red{color:#ff5364}.logo{font:italic 900 23px Arial;letter-spacing:-1.6px;color:white;background:#e52339;padding:1px 8px;transform:skew(-6deg);box-shadow:2px 3px #ffca4a}nav{gap:24px;font-size:14px;color:#bbbcc5}button,input,select,textarea{font:inherit;border:none;border-radius:9px;background:#25252b;color:inherit;padding:10px 15px;max-width:100%}button,select{cursor:pointer}button.on,.primary{background:#ec3046;color:white}.primary:hover,button.on:hover{background:#cb1b33;color:white}h1,h2,h3,p{margin:0}h1,h2,h3,b,strong,th{font-weight:550}h1{font-size:clamp(34px,5vw,66px);letter-spacing:-.055em;line-height:1.04;margin:13px 0}h2{letter-spacing:-.03em;font-size:23px}h3{font-size:17px}p{color:#cbcad0;margin:14px 0 22px;max-width:48ch}small,footer,.muted,th{font-size:13px;color:#aaaab4}.gold{color:#ffd15a}.tag{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}section{margin:36px 0}footer{padding:30px 0 70px;border-top:1px solid #28282e;margin-top:50px}.cover{display:block;position:relative;aspect-ratio:2/3;width:100%;background:#26232c url(covers.webp);background-size:306% 306%;border-radius:10px}.hero{isolation:isolate;position:relative;display:flex;align-items:center;justify-content:space-between;gap:30px;overflow:hidden;border-radius:18px;padding:4% 7% 4% 5%;min-height:410px}.hero>.back{position:absolute;inset:-25%;width:150%;height:150%;filter:blur(35px);z-index:-2}.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101017f5,#13131abe 43%,#18182422);z-index:-1}.hero>a{width:29%;flex:none;transform:rotate(3deg);box-shadow:0 20px 40px #0007}.wrap{flex-wrap:wrap;gap:8px}.rail{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 64px)/5);gap:16px;overflow:auto;scrollbar-width:none;scroll-snap-type:x mandatory;margin-top:16px}.rail>*{scroll-snap-align:start;min-width:0}.cover em{position:absolute;left:8px;top:8px;font:600 13px Geist,Arial;background:#111d;color:white;border-radius:6px;padding:4px 8px}.card strong{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;margin-top:9px}.card button{width:100%;margin-top:8px;font-size:13px;padding:7px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:23px 14px;margin-top:20px}.small{padding:5px 12px;font-size:14px}.center{max-width:760px;margin:26px auto}.pane{padding:24px;background:#18181d;border-radius:16px;margin:18px 0}.swipe{max-width:285px;margin:20px auto;touch-action:pan-y;cursor:grab;user-select:none}.middle{text-align:center}.middle .row{justify-content:center}.stars{display:flex;justify-content:center;margin:14px auto}.stars button{font:36px/1.2 Arial;width:17px;overflow:hidden;background:none;padding:0;color:#494950;text-align:left;border-radius:0}.stars button:nth-child(even){text-indent:-17px;margin-right:5px}.stars button.gold,.stars button:hover{color:#ffd15a}.scroll{overflow:auto}table{width:100%;min-width:620px;font-size:14px;table-layout:fixed}td,th{text-align:right;padding:7px 6px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}tr:hover td{background:#1c1c22}td:first-child,th:first-child{text-align:left;width:45%}td:nth-child(2),th:nth-child(2){text-align:left;width:18%}td:last-child,th:last-child{width:13%}textarea,form input{display:block;width:100%;margin-bottom:10px}article{white-space:pre-wrap;overflow-wrap:anywhere;margin:20px 0}.hist{display:flex;align-items:end;gap:5px;height:115px;max-width:430px;margin:25px auto 38px}.hist span{background:#48484f;flex:1;text-align:center;position:relative;border-radius:5px}.hist small{position:absolute;top:100%;left:0;right:0}.stats{display:flex;justify-content:space-evenly;gap:12px;flex-wrap:wrap}.stats b{display:block;font-size:24px}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:white;color:#131319;border-radius:14px;padding:9px 18px;z-index:3}.toast:empty{display:none}
-@media(max-width:850px){header{height:auto;flex-wrap:wrap;padding:14px 0}nav{order:3;width:100%;overflow:auto;gap:18px;scrollbar-width:none}nav a{padding-bottom:6px}.rail{grid-auto-columns:29%}.hero{min-height:310px}.hero>a{width:35%}}
-@media(max-width:560px){.rail{grid-auto-columns:43%;gap:12px}.hero{flex-direction:column-reverse;gap:20px;align-items:start;padding:25px 20px}.hero>a{width:44%;margin:auto}.hero:after{background:linear-gradient(0deg,#101016 5%,#16161aba 54%,transparent)}.hero p{font-size:14px}.grid{grid-template-columns:1fr 1fr}.pane{padding:15px}.row.wrap>*{font-size:13px;padding:8px}.stats b{font-size:18px}h2{font-size:20px}#search{width:140px}.swipe{max-width:min(65vw,32vh)}}
-</style>
-<header><a href="#Home" class="logo">PLOTLINE</a><nav></nav><input type="search" id="search" placeholder="Search titles or creators" aria-label="Search titles or creators"></header>
-<main></main><div class="toast" role="status"></div><footer class="between"><span>Plotline preview · Fictional catalog · Saved on this device</span><button class="small" data-a="reset">Reset demo</button></footer>
-<script>
-const books=[{"comic_id":"demo-0","title":"Night Courier","author":"Juno Park","genre":"Sci-fi","language":"Korean","platform":"Page Stack","content_type":"Webtoon","synopsis":"Mira has one delivery left when the city clocks fall five minutes behind. Her destination is a station that closed years ago.","sprite":0},{"comic_id":"demo-1","title":"Side B","author":"Nao Sato","genre":"Romance","language":"Japanese","platform":"Panel House","content_type":"Comic","synopsis":"Two strangers leave notes inside the sleeves of secondhand records. Neither knows that the other works across the street.","sprite":1},{"comic_id":"demo-2","title":"Crown of Ash","author":"Min Han","genre":"Fantasy","language":"Korean","platform":"Ink Lane","content_type":"Web novel","synopsis":"Each autumn a queen must give up one memory to save her forest. This year the trees ask for a name.","sprite":2},{"comic_id":"demo-3","title":"Orbit Nine","author":"Aya Lee","genre":"Sci-fi","language":"English","platform":"Panel House","content_type":"Comic","synopsis":"A station goes silent just before sunrise. Its last message is in an astronaut’s voice, recorded before she was born.","sprite":3},{"comic_id":"demo-4","title":"The Sixth Door","author":"Remy Lu","genre":"Mystery","language":"English","platform":"Ink Lane","content_type":"Web novel","synopsis":"A black cat leads a runaway archivist to a door that opens onto someone else’s childhood.","sprite":4},{"comic_id":"demo-5","title":"Iron Vow","author":"Rei Mori","genre":"Fantasy","language":"Japanese","platform":"Panel House","content_type":"Comic","synopsis":"A swordsman crosses the winter pass with eleven banners and a promise to bring one home.","sprite":5},{"comic_id":"demo-6","title":"August Letters","author":"June Song","genre":"Romance","language":"Korean","platform":"Page Stack","content_type":"Webtoon","synopsis":"For one last summer, two friends run a flower shop that delivers letters to their future selves.","sprite":6},{"comic_id":"demo-7","title":"Borrowed Hours","author":"Ken Yu","genre":"Mystery","language":"Japanese","platform":"Page Stack","content_type":"Webtoon","synopsis":"Every time it rains, a detective can reclaim a lost hour. Each borrowed hour removes a witness.","sprite":7},{"comic_id":"demo-8","title":"Tidekeeper","author":"Eden Yu","genre":"Fantasy","language":"English","platform":"Ink Lane","content_type":"Web novel","synopsis":"A prince who can read the stars beneath the sea has to choose which island the next tide will spare.","sprite":8}];
-const $=s=>document.querySelector(s), esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const seed=()=>({story:{},art:{},saved:[],passed:[],posts:books.map((t,i)=>({id:i,book:i,title:["Why is the station clock five minutes slow?","What song would you put on Side B?","Who remembers the queen?","Did the signal come from Earth?","Is the cat a guide?","Thoughts on the last duel","A translation of the flower names","The mirror in chapter three","Where is the ninth island?"][i],body:t.synopsis,author:["June","Miro","Ash","Sol"][i%4],up:95-i*9,down:i%4,views:840-i*51,date:new Date(Date.now()-i*86400000).toISOString().slice(0,10),replies:[]}))});
-let db=seed(),feature=0,scope='story',filters={},mode='For you',q='',shelf='Rated',forumSort='All',timer;
-try{db=JSON.parse(localStorage.getItem('plotline.v6'))||db}catch{}
-function toast(s){$('.toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('.toast').textContent='',2000)}
-function save(){try{localStorage.setItem('plotline.v6',JSON.stringify(db))}catch{toast('Storage unavailable · session only')}}
-const ids=books.map((_,i)=>i),score=i=>[4.8,4.2,4.6,4.7,4.4,4,4.5,4.3,4.1][i],ranked=[...ids].sort((a,b)=>score(b)-score(a));
-const btn=(a,v,label,c='')=>`<button data-a="${a}" data-v="${esc(v)}" class="${c}">${esc(label)}</button>`;
-const cover=(i,label='',c='')=>`<span class="cover ${c}" style="background-position:${[.45,50,99.55][i%3]}% ${[.45,50,99.55][Math.floor(i/3)]}%">${label?'<em>'+label+'</em>':''}</span>`;
-const toggles=(a,values,active)=>`<div class="row wrap">${values.map(v=>btn(a,v,v,v===active?'on small':'small')).join('')}</div>`;
-const saveBtn=i=>btn('save',i,db.saved.includes(i)?'✓ Saved':'+ Save');
-function card(i,tag='',upcoming=false){const t=books[i];return `<div class="card"><a href="#Title/${i}">${cover(i,tag)}<strong>${t.title}</strong><small>${upcoming?new Date(Date.now()+(i+1)*86400000).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'<span class="gold">★ '+score(i)+'</span>'} · ${t.platform}</small></a>${upcoming?saveBtn(i):''}</div>`}
-const grid=list=>list.length?'<div class="grid">'+list.map(i=>card(i,db[scope][i]?'My ★ '+db[scope][i]:'')).join('')+'</div>':'<p>No titles here yet.</p>';
-function rail(title,list,type=''){return `<section><div class="between"><h2>${title}</h2><div>${btn('scroll',-1,'‹','small')} ${btn('scroll',1,'›','small')}</div></div><div class="rail">${list.map((i,j)=>card(i,type==='rank'?j+1:type==='next'?'D−'+(i+1):'',type==='next')).join('')}</div></section>`}
-function hero(i,home){const t=books[i];return `<div class="hero">${cover(i,'','back')}<div><div class="tag">${home?'Featured　0'+(i+1)+' / 09':'<a href="#Plots">‹ Plots</a>'}　 ·　${t.genre}</div><h1>${t.title}</h1><div><span class="gold">★ ${score(i)}</span>　${t.author}　·　${t.content_type}</div><p>${t.synopsis}</p><div class="row wrap">${home?btn('open',i,'View title','primary'):btn('discuss',i,'Forum','primary')}${saveBtn(i)}${home?btn('feature',-1,'←')+btn('feature',1,'→'):''}</div></div><a href="#Title/${i}" aria-label="${t.title}">${cover(i)}</a></div>`}
-function affinity(i){return ids.reduce((s,j)=>s+(db[scope][j]?db[scope][j]-3:0)*['genre','content_type','language'].reduce((m,k,n)=>m+(books[i][k]===books[j][k]?[4,2,1][n]:0),0),0)}
-const picks=()=>ranked.filter(i=>!db[scope][i]&&!db.passed.includes(i)).sort((a,b)=>affinity(b)-affinity(a));
-const home=()=>hero(feature,true)+rail('Up next · New episodes',ids,'next')+rail('Top rated',ranked,'rank')+(picks().length?rail('For you',picks()):'');
-const matches=i=>Object.entries(filters).every(([k,v])=>!v||books[i][k]===v);
-const controls=()=>'<div class="row wrap">'+Object.entries({genre:'Theme',language:'Language',platform:'Platform',content_type:'Format'}).map(([k,n])=>`<select aria-label="${n}" data-filter="${k}"><option value="">${n}</option>${[...new Set(books.map(t=>t[k]))].map(v=>`<option ${filters[k]===v?'selected':''}>${v}</option>`).join('')}</select>`).join('')+btn('clear','','Reset','small')+'</div>';
-const tabs=()=>toggles('scope',['Story','Artwork'],scope==='story'?'Story':'Artwork');
-function rating(i){return `<div class="middle">${tabs()}<div class="stars">${Array.from({length:10},(_,n)=>`<button data-a="rate" data-v="${i},${(n+1)/2}" aria-label="${(n+1)/2} stars" class="${db[scope][i]>n/2?'gold':''}">★</button>`).join('')}</div>${db[scope][i]?btn('remove',i,db[scope][i]+' / 5 · Clear','small'):''}</div>`}
-let randomOrder=[...ids].sort(()=>Math.random()-.5);
-function discover(){
- const list=picks().filter(matches),i=mode==='Random'?randomOrder.find(j=>list.includes(j)):list[0],t=books[i];
- return `<div class="center middle">${toggles('mode',['For you','Random'],mode)}<br>${controls()}${t?`<div class="swipe" data-i="${i}">${cover(i,t.genre)}</div><h2><a href="#Title/${i}">${t.title} ›</a></h2><small>${t.author} · ${t.platform} · ${t.language}</small><br><br>${rating(i)}<div class="row wrap">${btn('pass',i,'← Pass')}${btn('keep',i,'Save →','primary')}</div>`:`<section><h2>All caught up</h2>${btn('revisit','','Revisit skipped & saved')}${tabs()}</section>`}</div>`;
-}
-function profile(){
- const rated=ids.filter(i=>db[scope][i]).sort((a,b)=>db[scope][b]-db[scope][a]),v=rated.map(i=>db[scope][i]),n=v.length,sum=v.reduce((a,b)=>a+b,0);
- const hist=Array.from({length:10},(_,i)=>v.filter(x=>x===(i+1)/2).length),peak=Math.max(1,...hist);
- const genres=[...new Set(rated.filter(i=>db[scope][i]>=4).map(i=>books[i].genre))];
- return `<div class="center"><div class="between"><h2>My taste</h2>${tabs()}</div><div class="pane middle">${n?`<div class="stats">${[['Ratings',n],['Average',(sum/n).toFixed(2)],['Median',(v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2],['Weighted',((sum+17.5)/(n+5)).toFixed(2)]].map(([k,y])=>'<div><b>'+y+'</b><small>'+k+'</small></div>').join('')}</div><div class="hist">${hist.map((h,j)=>`<span title="${h} ratings" style="height:${3+95*h/peak}%;background:${h===peak?'#ffd15a':h?'#897233':'#444'}"><small>${(j+1)/2}</small></span>`).join('')}</div><span class="red">${genres.join('　·　')}</span>`:'<a href="#Discover">Discover your first title →</a>'}</div>${toggles('shelf',['Rated','Saved','Skipped'],shelf)}${grid(shelf==='Rated'?rated:shelf==='Saved'?db.saved:db.passed.filter(i=>!db.saved.includes(i)))}</div>`;
-}
-function forum(i){
- const rows=db.posts.filter(p=>i==null||p.book===i);
- if(forumSort==='Popular')rows.sort((a,b)=>b.up-a.up);
- return `<section><div class="between"><h2>${i==null?'Forums':books[i].title+' · Forum'}</h2>${toggles('sort',['All','Popular'],forumSort)}</div><div class="scroll"><table><thead><tr><th>Title</th><th>Author</th><th>▲</th><th>▼</th><th>Views</th><th>Date</th></tr></thead><tbody>${rows.map(p=>`<tr><td><a href="#Post/${p.id}">${esc(p.title)} ${p.replies.length?'('+p.replies.length+')':''}</a></td><td>${esc(p.author)}</td><td>${p.up}</td><td>${p.down}</td><td>${p.views}</td><td>${p.date.slice(5)}</td></tr>`).join('')}</tbody></table></div>
- <details class="pane"><summary>＋ New discussion</summary><form id="compose"><br><select name="book">${books.map((t,j)=>`<option value="${j}" ${i===j?'selected':''}>${t.title}</option>`).join('')}</select><p></p><input required maxlength="120" name="title" placeholder="Title"><textarea name="body" required maxlength="4000" placeholder="Post"></textarea><button class="primary">Post locally</button></form></details></section>`;
-}
-function post(p){return `<div class="center"><a class="muted" href="#Title/${p.book}">‹ ${books[p.book].title}</a><section><h2>${esc(p.title)}</h2><small>${esc(p.author)} · ${p.date} · ${p.views} views</small><article>${esc(p.body)}</article>${['up','down'].map((v,j)=>btn('vote',p.id+','+v,(j?'▼ ':'▲ ')+p[v],p.vote===v?'on':'')).join(' ')}</section><h3>Replies · ${p.replies.length}</h3>${p.replies.map(x=>`<article><small>You</small><br>${esc(x)}</article>`).join('')}<form id="reply" data-id="${p.id}"><br><textarea required maxlength="2000" name="body" placeholder="Reply"></textarea><button>Reply locally</button></form></div>`}
-function research(){return `<div class="center"><span class="red tag">Fictional research sample</span><h1>Night Courier</h1><div class="pane"><div class="stats"><div>Views<b>248K</b></div><div>Subscribers<b>3,720</b></div><div>Positive reactions<b>71%</b></div></div><svg viewBox="0 0 540 170" width="100%" aria-label="Views increasing from 68 to 248 thousand"><path d="M10 30H530M10 80H530M10 130H530" stroke="#33333b"/><polyline fill="none" stroke="#ff465d" stroke-width="3" points="${[68,78,84,103,110,130,134,156,165,170,196,207,225,234,248].map((v,i)=>(10+i*37)+','+(186-v*.68)).join(' ')}"/></svg><div class="between"><small>Day 1 · 68K views</small><small>Day 30 · 248K views</small></div></div><h2>Marketing scenario</h2><div class="pane">885 new subscribers · $6 monthly price<br><label>Paid conversion <input type="range" id="conversion" min="0" max="100" value="5"></label><output>5% · $265.50 monthly gross</output></div><h2>Valuation scenario</h2><p>$90,000 illustrative annual revenue × 2–4 = $180,000–$360,000.</p></div>`}
-const nav=['Home','Discover','Plots','Forums','Research','MY'];
-function render(){
- const [page,raw]=location.hash.slice(1).split('/'),i=Number(raw),t=books[i],p=db.posts.find(x=>x.id===i);
- $('nav').innerHTML=nav.map(x=>`<a class="${x===(page||'Home')?'on':''}" href="#${x}">${x}</a>`).join('');
- $('main').innerHTML=page==='MY'?profile():page==='Discover'?discover():page==='Plots'?controls()+grid(ids.filter(j=>matches(j)&&(books[j].title+' '+books[j].author).toLowerCase().includes(q.toLowerCase()))):page==='Forums'?forum():page==='Title'&&t?hero(i,false)+`<div class="center"><section>${rating(i)}</section></div>`+forum(i):page==='Post'&&p?post(p):page==='Research'?research():home()
-}
-function click(a,v,b){
- const i=+v;
- if(a==='scroll'){b.closest('section').querySelector('.rail').scrollBy({left:i*innerWidth*.65,behavior:'smooth'});return}
- if(a==='feature')feature=(feature+i+9)%9;
- if(a==='open'){location.hash='Title/'+i;return}
- if(a==='discuss'){$('main>section:last-child').scrollIntoView({behavior:'smooth'});return}
- if(a==='mode'){mode=v;randomOrder.sort(()=>Math.random()-.5)}
- if(a==='scope')scope=v==='Story'?'story':'art';
- if(a==='shelf')shelf=v;
- if(a==='sort')forumSort=v;
- if(a==='clear'){filters={};q='';$('#search').value=''}
- if(a==='save'||a==='keep'){db.saved=db.saved.includes(i)?a==='keep'?db.saved:db.saved.filter(j=>j!==i):[i,...db.saved];toast(db.saved.includes(i)?'Saved':'Removed')}
- if(a==='pass'||a==='keep')db.passed=[...new Set([...db.passed,i])];
- if(a==='revisit')db.passed=[];
- if(a==='rate'){const [j,n]=v.split(',');db[scope][j]=+n;toast((scope==='art'?'Artwork':'Story')+' · '+n+' ★')}
- if(a==='remove')delete db[scope][i];
- if(a==='vote'){const [id,type]=v.split(','),p=db.posts.find(x=>x.id===+id);if(p.vote)p[p.vote]--;p.vote=p.vote===type?'':type;if(p.vote)p[p.vote]++}
- if(a==='reset'&&confirm('Clear local ratings, saved titles and discussions?'))db=seed();
- save();render()
-}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)click(b.dataset.a,b.dataset.v,b)});
-document.addEventListener('change',e=>{if(e.target.dataset.filter){filters[e.target.dataset.filter]=e.target.value;render()}});
-document.addEventListener('input',e=>{if(e.target.id==='search'){q=e.target.value;filters={};location.hash='Plots';render()}if(e.target.id==='conversion')$('output').textContent=e.target.value+'% · $'+(885*6*e.target.value/100).toFixed(2)+' monthly gross'});
-document.addEventListener('submit',e=>{e.preventDefault();let f=e.target,d=new FormData(f),body=d.get('body').trim();if(!body)return;
- if(f.id==='compose'){let id=Date.now();db.posts.unshift({id,book:+d.get('book'),author:'You',date:new Date().toISOString().slice(0,10),title:d.get('title').trim()||'Untitled',body,up:0,down:0,views:0,replies:[]});location.hash='Post/'+id}
- else db.posts.find(p=>p.id===+f.dataset.id).replies.push(body);
- save();render()});
-let start;
-document.addEventListener('pointerdown',e=>{let c=e.target.closest('.swipe');if(c){c.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY,c.dataset.i]}});
-document.addEventListener('pointercancel',()=>start=null);
-document.addEventListener('pointerup',e=>{if(!start)return;let [x,y,i]=start;start=null;if(Math.abs(e.clientX-x)>50&&Math.abs(e.clientY-y)<70)click(e.clientX>x?'keep':'pass',i)});
-window.addEventListener('hashchange',()=>{const p=db.posts.find(t=>location.hash==='#Post/'+t.id);if(p){p.views++;save()}render();window.scrollTo(0,0)});
-render()
-</script></html>
+<!doctype html>
+<html lang="en" data-mode="preview">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090a0e">
+<meta name="description" content="Find your next webtoon or web novel. Rate the artwork and story, follow the people who made it, and talk with fellow readers.">
+<title>Plotline</title>
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;display=swap">
+<link rel="stylesheet" href="./reader.css">
+<script defer src="./engine.js"></script>
+<script defer src="./discover.js"></script>
+<script defer src="./title.js"></script>
+<script defer src="./forums.js"></script>
+<script defer src="./library.js"></script>
+<script defer src="./research.js"></script>
+<script defer src="./reader.js"></script>
+</head>
+<body>
+<a class="jump" href="#main" data-act="skip">Skip to content</a>
+<header id="mast"></header>
+<main id="main" tabindex="-1"><div class="waiting" role="status">Loading Plotline…</div>
+<noscript>Enable JavaScript to browse Plotline.</noscript></main>
+<footer id="foot"></footer>
+<dialog id="popup" aria-labelledby="dialog-title"></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+</body>
+</html>
