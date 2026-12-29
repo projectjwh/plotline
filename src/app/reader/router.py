@@ -87,7 +87,15 @@ def detail(key: str, v=Depends(viewer), ctx=Depends(get_ctx)):
     primary = ctx.reader.aliases.get(key, key)
     editions = [t for k, t in all_cards.items() if k != key and ctx.reader.aliases.get(k, k) == primary]
     related = [t for k, t in all_cards.items() if k != key and t["theme"] == card["theme"]][:5]
-    return dict(work=card, rating=ctx.fan.rating_summary(key), reviews=ctx.fan.reviews(key, 20),
+    with ctx.reader.transaction() as q:
+        art = ctx.fan.agg.aggregate([s for s, in q("""SELECT score FROM reader_items
+              WHERE work=? AND kind='cover' AND score IS NOT NULL""", key)])
+        activity = [dict(date=str(stamp), votes=count, stars=round(float(avg)/2, 2))
+                    for stamp, count, avg in q("""SELECT substr(CAST(updated_at AS VARCHAR),1,10),
+                        count(*), avg(score) FROM ratings WHERE title_key=? AND NOT is_owner
+                        GROUP BY 1 ORDER BY 1 DESC LIMIT 90""", key)]
+    return dict(work=card, artwork=art, activity=activity, wishes=ctx.fan.wishlist_totals(key),
+                owner=bool(v.user_id and ctx.is_owner(v, key)), rating=ctx.fan.rating_summary(key), reviews=ctx.fan.reviews(key, 20),
                 related=related, editions=editions, episodes=portal.episodes(ctx.market, key),
                 scores=ctx.reader.episode_scores(key, v.user_id),
                 updates=[e for e in portal.editorial(ctx, all_cards, today()) if e["key"] == key])
@@ -115,9 +123,9 @@ def charts(order: Literal["rating", "posts", "gems", "title"] = "rating",
 
 
 @router.get("/reader/feed")
-def feed(mode: Literal["all", "following", "mine", "replies", "most", "guides", "popular"] = "all",
+def feed(limit: int = Query(60, ge=1, le=200), mode: Literal["all", "following", "mine", "replies", "most", "guides", "popular"] = "all",
          ctx=Depends(get_ctx), v=Depends(viewer)):
-    return portal.threads(ctx, mode, v.user_id)
+    return portal.threads(ctx, mode, v.user_id, limit)
 
 
 @router.get("/reader/updates")
@@ -153,6 +161,8 @@ class Choice(BaseModel):
 def choose(body: Choice, v=Depends(signed_in), ctx=Depends(get_ctx)):
     if body.enabled and not ctx.market.title_exists(body.key):
         raise NotFound("Unknown work")
+    if body.kind in ("cover", "reaction") and body.enabled and ctx.is_owner(v, body.key):
+        raise Forbidden("Creators cannot rate their own work")
     if body.kind == "cover" and body.enabled and body.score is None:
         raise Invalid("A cover rating is required")
     if body.kind == "reaction" and body.enabled and body.score not in (1, 2, 3):
@@ -232,7 +242,10 @@ def mount(app):
     from fastapi.staticfiles import StaticFiles
     from src.app.reader.repo import ReaderRepo
 
+    from src.app.reader import library
     app.state.ctx.reader = ReaderRepo(app.state.ctx.engine)
+    library.install(app.state.ctx.reader)
+    app.include_router(library.router)
     app.state.ctx.reader.aliases = app.state.ctx.policy.load("entitlements").get("confirmed_listings", {})
     config = app.state.ctx.policy
     app.state.ctx.reader.editorial = (config.load("editorial").get("entries") or []

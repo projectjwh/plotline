@@ -171,3 +171,65 @@ def test_demo_portal(product):
     assert c.put("/reader/episode", headers=h, json=dict(rating, episode=999)).status_code == 404
     assert c.put("/reader/episode", headers=h, json=dict(rating, score=None)).status_code == 204
     assert c.get(endpoint).json()["scores"] == {}
+
+
+def test_profiles_lists_and_messages(product):
+    c = product
+    a, ah = register(c, "violet")
+    b, bh = register(c, "solar")
+    _, ch = register(c, "nova")
+    key = TITLES[0][0]
+    assert c.get("/reader/library").status_code == 401
+    assert c.put("/ratings/" + key, headers=ah, json={"score": 8}).is_success
+    assert c.put("/reader/choice", headers=ah, json=dict(kind="cover", key=key, score=6, enabled=True)).is_success
+    assert "story" not in c.get("/reader/people/violet", headers=bh).json()
+    prefs = {"bio": "Moon reader", "share": True, "progress": {key: "Reading"}, "minutes": {key: 25}}
+    assert c.put("/reader/preferences", json=prefs, headers=ah).json() == {"revision": 1}
+    assert c.put("/reader/preferences", json=prefs, headers=ah).status_code == 409
+    profile = c.get("/reader/people/violet", headers=bh).json()
+    assert profile["story"][key] == 8 and profile["cover"][key] == 6
+    assert not {"minutes", "progress", "email"} & profile.keys()
+    assert c.get("/reader/library", headers=ah).json()["preferences"]["minutes"][key] == 25
+    assert c.get("/reader/title", params={"key": key}).json()["artwork"]["mean"] == 6
+    lid = c.post("/lists", headers=ah, json={"name": "Favorites", "public": False}).json()["id"]
+    assert c.post(f"/lists/{lid}/items", json=dict(title_key=key), headers=ah).is_success
+    assert c.get("/reader/collections").json() == []
+    assert c.get("/reader/library", headers=ah).json()["lists"][0]["items"] == [key]
+    assert c.delete("/reader/collections/" + lid, headers=bh).status_code == 404
+    assert c.put("/reader/collections/" + lid, headers=ah, json=dict(name="Shelf", public=True, items=[key])).is_success
+    assert c.get("/reader/collections").json()[0]["name"] == "Shelf"
+    assert c.put("/reader/people/solar", json=dict(enabled=True), headers=ah).is_success
+    send = lambda: c.post("/reader/messages/solar", json=dict(body="What did you think?"), headers=ah)
+    assert send().status_code == 403
+    assert c.put("/reader/people/violet", json=dict(enabled=True), headers=bh).is_success
+    assert send().status_code == 201
+    assert c.get("/reader/messages", headers=ch).json() == []
+    assert c.get("/reader/library", headers=bh).json()["unread"] == 1
+    assert c.post("/reader/messages/violet/seen", headers=bh).is_success
+    assert c.get("/reader/library", headers=bh).json()["unread"] == 0
+    assert c.put("/reader/preferences", headers=bh, json={"chat": False}).is_success
+    assert send().status_code == 403
+
+
+def test_access_requests_and_board_permissions(product):
+    c = product
+    _, admin = make_admin(c)
+    user, h = register(c, "moderator")
+    _, other = register(c, "staffer")
+    assert c.post("/reader/requests", headers=h, json=dict(plan="full", purpose="Marketing")).is_success
+    assert c.get("/reader/requests", headers=h).status_code == 403
+    assert c.get("/reader/requests", headers=admin).json()[0]["user_id"] == user["id"]
+    assert c.get("/reader", headers=h).json()["plan"] == "reader"
+    boards = [c.get("/fanboards/by/title/" + t[0]).json()["id"] for t in TITLES[:2]]
+    for board in boards:
+        assert c.put(f"/reader/boards/{board}/moderators", headers=admin, json=dict(handle="moderator", enabled=True)).is_success
+    board = boards[0]
+    post = c.post(f"/fanboards/{board}/posts", headers=other, json=dict(title="Question", body="Spoiler")).json()
+    r = dict(target_type="post", target_id=post["id"], reason="Spoiler")
+    assert c.post("/reports", headers=h, json=r).status_code == 202
+    path = f"/reader/boards/{board}/reports"
+    assert c.get(path, headers=other).status_code == 403
+    assert c.get(path, headers=h).json()[0]["post"] == post["id"]
+    assert c.post(f"/reader/boards/{boards[1]}/reports", headers=h, json=dict(r, action="remove")).status_code == 404
+    assert c.post(path, headers=h, json=dict(r, action="remove")).is_success
+    assert c.get("/posts/" + post["id"]).status_code == 404
