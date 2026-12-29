@@ -119,16 +119,17 @@ def threads(ctx, mode, uid, limit=30):
     sort = "count(c.id) DESC," if mode == "most" else ""
     with ctx.reader.transaction() as q:
         result = q(f"""SELECT b.ref,b.name,p.id,p.title,coalesce(u.handle,p.anon_nick),
-            p.created_at,count(c.id),max(c.created_at),p.up
+            p.created_at,count(c.id),max(c.created_at),p.up,p.down,p.views,p.is_notice,p.is_concept,p.user_id
             FROM posts p JOIN fanboards b ON p.fanboard_id=b.id
             LEFT JOIN users u ON p.user_id=u.id
             LEFT JOIN comments c ON c.post_id=p.id AND c.deleted_at IS NULL
             WHERE b.kind='title' AND p.deleted_at IS NULL {filters}
-            GROUP BY b.ref,b.name,p.id,p.title,u.handle,p.anon_nick,p.created_at,p.up
+            GROUP BY b.ref,b.name,p.id,p.title,u.handle,p.anon_nick,p.created_at,p.up,p.down,p.views,p.is_notice,p.is_concept,p.user_id
             ORDER BY {sort} coalesce(max(c.created_at),p.created_at) DESC, p.id LIMIT ?""", *params, limit)
-        return [dict(key=k, work=name, id=i, title=title, author=dict(name=author),
-                     created_at=str(created), updated=str(last or created), comment_count=n, up=up)
-                for k, name, i, title, author, created, n, last, up in result]
+        return [dict(key=k, work=name, id=i, title=title, author=dict(name=author, guest=not uid),
+                     created_at=str(created), updated=str(last or created), comment_count=n, up=up, down=down, views=views,
+                     is_notice=bool(notice), is_concept=bool(concept))
+                for k, name, i, title, author, created, n, last, up, down, views, notice, concept, uid in result]
 
 
 def seed_demo(ctx, day):

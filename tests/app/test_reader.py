@@ -55,6 +55,8 @@ def test_community_and_artwork(product):
     path = "/posts/" + post.json()["id"]
     assert c.post(path + "/comments", headers=second, json={"body": "Great pacing"}).status_code == 201
     assert c.get(path).json()["comments"][0]["body"] == "Great pacing"
+    feed = c.get("/reader/feed").json()[0]
+    assert (feed["views"], feed["up"], feed["down"]) == (1, 0, 0)
     assert c.get("/reader/feed?mode=replies", headers=h).json()[0]["comment_count"] == 1
     assert c.get("/reader/feed?mode=mine", headers=second).json() == []
     assert c.post(path + "/delete", headers=h).is_success
@@ -86,7 +88,9 @@ def test_archive_and_upgrade(product, monkeypatch):
     monkeypatch.setattr(router, "today", lambda: date(2027, 9, 24))
     assert read(5).status_code == 200
     grant(c, admin, u, "full")
-    assert read(2).json()["rows"][-1]["date"] == "2026-09-24"
+    full = read(2)
+    assert full.status_code == 200, full.text
+    assert full.json()["cutoff"] == full.json()["rows"][-1]["date"] == "2026-09-24"
     repo = c.app.state.ctx.reader
     uid = u["id"]
     for i in range(100):

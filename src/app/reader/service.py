@@ -1,6 +1,6 @@
 """Public catalog projection, personal discovery and bounded commercial observations."""
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from statistics import mean, median
 
 from src.app.core.errors import NotFound, Unavailable
@@ -100,6 +100,17 @@ def observations(market, key, cutoff, since):
 def report(ctx, key, plan, today, days):
     archive = plan == "tasting"
     cutoff = archive_date(today) if archive else today
+    if not archive and not isinstance(ctx.market, SampleMarket):
+        # Bound each series to its actual latest observation. Never label a stale
+        # series as current or silently move the fixed Tasting archive date.
+        wh = ctx.market.wh
+        if {"comic_id", "date", "scraped_at"} <= wh.columns("fact_title_daily"):
+            latest = wh.frame("""
+                SELECT CAST(max(date) AS VARCHAR) AS latest FROM fact_title_daily
+                WHERE comic_id = ? AND date <= ? AND scraped_at < ?
+                """, [key, today, today + timedelta(days=1)])["latest"][0]
+            if latest:
+                cutoff = date.fromisoformat(latest)
     title, rows = observations(ctx.market, key, cutoff, cutoff - timedelta(days=days - 1))
     if archive and rows[-1]["date"] != cutoff.isoformat():
         raise NotFound("No snapshot on the archive date. No allowance used.")
