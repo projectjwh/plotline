@@ -4,7 +4,7 @@ from random import SystemRandom
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from src.app.core.errors import Forbidden, Invalid, NotFound, RateLimited
@@ -22,7 +22,9 @@ def today():
 
 @router.get("/", include_in_schema=False)
 def index():
-    return FileResponse(WEB / "index.html")
+    page = (WEB / "index.html").read_text(encoding="utf8")
+    return HTMLResponse(page.replace('data-mode="preview"', 'data-mode="server"')
+                       .replace('href="./', 'href="/assets/').replace('src="./', 'src="/assets/'))
 
 
 def reader_state(ctx, v, day):
@@ -262,6 +264,6 @@ def mount(app):
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path in ("/", "/assets/index.html"):
             response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; img-src 'self' https:; style-src 'self' 'unsafe-inline'; "
+                "default-src 'self'; img-src 'self' https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
                 "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         return response

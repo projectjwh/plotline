@@ -1,30 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="preview">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Plotline</title>
-  <link rel="stylesheet" href="/assets/site.css">
-  <link rel="stylesheet" href="/assets/portal.css">
-  <script defer src="/assets/app.js"></script>
-  <script defer src="/assets/portal.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#090a0e">
+<meta name="description" content="Find your next webtoon or web novel. Rate the artwork and story, follow the people who made it, and talk with fellow readers.">
+<title>Plotline</title>
+<link rel="icon" type="image/svg+xml" href="./mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&amp;display=swap">
+<link rel="stylesheet" href="./reader.css">
+<script defer src="./engine.js"></script>
+<script defer src="./discover.js"></script>
+<script defer src="./title.js"></script>
+<script defer src="./forums.js"></script>
+<script defer src="./library.js"></script>
+<script defer src="./research.js"></script>
+<script defer src="./reader.js"></script>
 </head>
 <body>
-<header>
-  <div class="top">
-    <a href="#Home" class="wordmark">PLOTLINE</a>
-    <form id="search"><label><span aria-hidden="true">⌕</span>
-      <input type="search" placeholder="Search titles or creators" aria-label="Search titles or creators" name="q" maxlength="100">
-      <kbd>Alt K</kbd></label></form>
-    <span id="catalogLabel"></span>
-    <div id="account"></div>
-  </div>
-  <nav aria-label="Main" id="nav"></nav>
-</header>
-<aside id="rail"></aside>
-<aside id="drawer" hidden></aside>
-<main id="main" tabindex="-1"><p>Opening Plotline…</p></main>
-<dialog id="modal"></dialog>
-<div id="notice" role="status"></div>
+<a class="jump" href="#main" data-act="skip">Skip to content</a>
+<header id="mast"></header>
+<main id="main" tabindex="-1"><div class="waiting" role="status">Loading Plotline…</div>
+<noscript>Enable JavaScript to browse Plotline.</noscript></main>
+<footer id="foot"></footer>
+<dialog id="popup" aria-labelledby="dialog-title"></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
 </body>
 </html>

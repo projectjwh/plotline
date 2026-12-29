@@ -59,15 +59,16 @@ const metrics=items=>`<div class="metrics">${items.map(([a,b])=>`<div><small>${e
 const face = (who='Reader',c='')=>`<span class="avatar ${c}" style="--h:${[...who].reduce((t,l)=>t*7%360+l.charCodeAt(0),0)%360}">${esc(who.slice(0,1).toUpperCase())}</span>`;
 const pop=$('#popup');
 let timer;
-function toast(message) {let n=$('#notice');n.textContent=message;n.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>n.classList.remove('visible'),3400)}
+function toast(message) {let n=$('#notice');(pop.open?pop:document.body).append(n);n.textContent=message;n.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>n.classList.remove('visible'),3400)}
 function dialog(title,body,wide=''){
+  if(pop.contains($('#notice')))document.body.append($('#notice'));
   pop.className=wide;
   pop.innerHTML=`<div class="spread dhead"><h2 id="dialog-title">${esc(title)}</h2>${ib('close','close','Close')}</div><div class="dbody">${body}</div>`;
   if(!pop.open)pop.showModal();
   pop.scrollTop=0;
   $('[autofocus]',pop)?.focus();
 }
-const closePop=()=>{if(pop.open)pop.close()};
+const closePop=()=>{if(pop.contains($('#notice')))document.body.append($('#notice'));if(pop.open)pop.close()};
 const fail=err=>{if(err?.status===401){sessionStorage.removeItem('plotline.token'); if(server)auth('login')}else toast(err.message||'Could not complete this change')};
 const storage=(k,fallback)=>{try{return JSON.parse(localStorage.getItem(k))??fallback}catch{return fallback}};
 const persist=(k,x)=>{try{localStorage.setItem(k,JSON.stringify(x))}catch{toast('Storage unavailable. Changes will last for this tab.')}};

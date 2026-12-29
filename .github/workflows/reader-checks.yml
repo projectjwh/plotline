@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
       - name: Install reader and browser test dependencies
@@ -30,3 +30,11 @@ jobs:
       - name: Exercise full demo and static site in Chrome
         if: always() && hashFiles('tests/reader_browser.py') != ''
         run: python tests/reader_browser.py
+      - name: Save fictional demo screens
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: plotline-reader-screens
+          path: test-screens/*.png
+          retention-days: 7
+          if-no-files-found: ignore
